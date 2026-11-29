@@ -408,18 +408,29 @@ function renderTurn(event) {
   } else {
     const tasks = out.plan?.tasks ?? [];
     const itemRecommendations = out.plan?.action === "search" && tasks.includes("recommend");
-    const reasons = cards.flatMap(card=>{
-      if (card.modelReason) return [{position:card.position,text:card.modelReason}];
-      const quote = tasks.includes("recommend") && card.facts?.find(([label])=>label === "推荐依据原文")?.[1];
-      return quote ? [{position:card.position,text:"目录依据为「" + quote + "」。"}] : [];
-    });
-    const prose = itemRecommendations && reasons.length ? [] : out.reply_paragraphs ?? [];
+    const hasCombination = cards.some(card=>card.combination);
+    const combinationOnly = hasCombination && ShopRag.localPlan(event.question || "").plan.tasks.every(
+      task=>["size","color","specs"].includes(task));
+    const prose = (itemRecommendations && cards.length) || combinationOnly ? [] : out.reply_paragraphs ?? [];
     for (const paragraph of prose) bubble.append(node("p",null,paragraph));
-    for (const {position,text} of reasons) {
-      if (prose.some(paragraph=>paragraph.includes(text))) continue;
-      const reason = node("p",null);
-      reason.append(node("strong",null,"第 " + position + " 款 "),node("span",null,text));
-      bubble.append(reason);
+    if (itemRecommendations || hasCombination) {
+      for (const card of cards) {
+        const facts = new Map(card.facts ?? []);
+        const title = card.name?.split(/[,，]/)[0].trim() || card.name || card.id || "";
+        const name = title.length > 68 ? title.slice(0,65).replace(/\s+\S*$/,"") + "…" : title;
+        const info = [];
+        if (itemRecommendations) {
+          info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
+          info.push(card.modelReason || ShopRag.catalogReason(card));
+        }
+        if (tasks.includes("color")) info.push("颜色" + (facts.has("颜色选项") ? "有 " + facts.get("颜色选项") : "选项未记录") + "。");
+        if (tasks.includes("size")) info.push("可选尺码" + (facts.has("尺码选项") ? "有 " + facts.get("尺码选项") : "未记录") + "。");
+        if (card.combination) info.push(card.combination.text);
+        const reason = node("p",null);
+        reason.append(node("strong",null,"第 " + card.position + " 款" + (name ? " · " + name + "。" : "。")),
+          node("span",null,info.join(" ")));
+        bubble.append(reason);
+      }
     }
     if (out.plan?.action === "search" && tasks.includes("price_history") &&
         !prose.some(paragraph=>/没有.{0,15}(历史价|价格历史)|缺少.{0,15}(历史价|价格走势)|无法.{0,15}(历史价|价格趋势)|(?:no|without|cannot establish).{0,26}price history/i.test(paragraph))) {
@@ -744,7 +755,7 @@ async function ask(text) {
   const owner = thread;
   const config = settings;
   const event = {type:"question",time:new Date().toISOString(),session:owner.id,question,mode:"remote",
-    questionId:newId(),adapter:true,version:config.version,pending:true};
+    questionId:newId(),adapter:true,version:config.version,workbenchBuild:"2026-11-29",pending:true};
   processing = event.questionId;
   pending = null;
   owner.events.push(event);
@@ -919,6 +930,7 @@ function exportThread(threadToExport) {
     mode:item.mode,attempted_model_version:item.attemptedVersion ?? null,issue:item.issue ?? (item.pending ? "pending" : null),
     planner_status:item.plannerStatus ?? null,planner_stage:item.plannerStage ?? null,
     planning_ms:item.planningMs ?? null,answer_generation_ms:item.answerGenerationMs ?? null,
+    workbench_build:item.workbenchBuild ?? null,
     recalled_pages:item.answer?.recalledPages ?? item.recalledPages ?? null,
     retrieval_ms:item.answer?.retrievalMs ?? item.retrievalMs ?? null,
     resolution:item.resolution ?? null,error:item.error ?? item.code ?? null

@@ -35,6 +35,8 @@ LIVE_PLAN_GUIDANCE = (
     "If the user refers to all listed items, include each of their positions. When ambiguous, leave refs empty. "
     "A question asking whether an already listed item has a particular option or works with another device is detail. "
     "Use search when the user asks you to find additional or replacement products. "
+    "If the user switches to a different product type, set action to search and refs to []. A reused device or budget does not keep the old product. "
+    "When the current question names a model, keep the complete model including suffixes such as Pro or Ultra. "
     "Infer tasks from the current question. Use previous context to resolve product references, not to carry over tasks "
     "that the current question does not ask for. For cheaper, more expensive, or price difference, use compare with price. "
     "Respect the requested currency and only set numeric budget filters for USD. "
@@ -203,7 +205,7 @@ def verified_selection_quote(item, product):
 
     # The catalog is the source of citations. A paraphrase from the model is not a quote.
     facts = dict(product.get("facts", []))
-    preferred = [*product.get("matched_evidence", []), facts.get("兼容线索", ""), facts.get("目标尺码", "")]
+    preferred = [*product.get("matched_evidence", []), facts.get("兼容线索", ""), facts.get("材质", "")]
     for field in [*preferred, *fields]:
         excerpt = field.strip()[:230].rstrip()
         if len(excerpt) >= 2:
@@ -436,6 +438,7 @@ def build_app(adapter, journal, token):
         "config_version": config_digest(config),
         "adapter_sha256": file_digest(Path(adapter) / "adapter_model.safetensors") if adapter else None,
         "planner_protocol": 4,
+        "runtime_build": "2026-11-29",
     }
     model, tokenizer, _ = load_base(config)
     if adapter:

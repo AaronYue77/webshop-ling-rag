@@ -257,14 +257,51 @@ test("model reasons appear in the reply, with catalog options on the image cards
     ]);
     const bubble = body.children.find(item=>item.className==="reply-bubble");
     assert.equal(bubble.children.length,2);
-    assert.deepEqual(bubble.children[0].children.map(item=>item.text),["第 "+sneaker.position+" 款 ",modelReason]);
+    assert.match(bubble.children[0].children[0].text,/ZSWWang Slip On Sneakers/);
+    assert.ok(bubble.children[0].children[1].text.includes(modelReason));
+    if (optionTasks.includes("color")) {
+      assert.match(bubble.children[0].children[1].text,/\$15\.99.*Black、Grey、Red.*6\.5、7、7\.5、8、8\.5、9/);
+    }
     assert.match(bubble.children[1].text,/缺少按日期排列的历史价格/);
     const verifiedQuote = "Lightweight Breathable Mesh Knit";
     const evidenceTurn = render({mode:"remote",adapter:true,answer:{...found,reply_paragraphs:["可以看看这款。"],
       cards:[{...sneaker,modelReason:null,facts:[...sneaker.facts,["推荐依据原文",verifiedQuote]]}]}});
     const evidenceBubble = evidenceTurn.children[1].children[1].children.find(item=>item.className==="reply-bubble");
-    assert.equal(evidenceBubble.children[0].children[1].text,"目录依据为「" + verifiedQuote + "」。");
+    assert.match(evidenceBubble.children[0].children[1].text,/日常步行.*鞋面为网布/);
   }
+});
+
+test("replay changes a product type without reusing the preceding product",()=>{
+  const state = {resultIds:["B01M7U6F8T"],active:1};
+  const model = rag.makePlan({action:"detail",tasks:["recommend","compatibility"],terms:["phone case"],refs:[1],
+    max_price:30,compatibility_target:"iPhone 13"});
+  const result = rag.runModel(idx,"现在换成手机壳。30 美元以内，有哪款能确认适配 iPhone 13？",state,model);
+  assert.equal(result.plan.action,"search");
+  assert.deepEqual(result.plan.refs,[]);
+  assert.deepEqual(result.plan.required_terms,["case"]);
+  assert.deepEqual(result.cards,[]);
+  const next = rag.runModel(idx,"刚才第一款也能用在 iPhone 13 Pro 上吗？",state,
+    {...model,terms:[],tasks:["compatibility"]});
+  assert.equal(next.plan.action,"detail");
+  assert.equal(next.plan.compatibility_target,"iPhone 13 Pro");
+  assert.match(next.cards[0].facts.find(([key])=>key==="兼容线索")[1],/iPhone 13 Pro/);
+});
+
+test("broad live recommendations diversify everyday catalogue aisles",()=>{
+  const plan = rag.makePlan({category:"beauty",tasks:["image","recommend"],max_price:25,limit:2});
+  const result = rag.runModel(idx,"挑两件美妆个护，分别说下用途",{},plan);
+  assert.ok(result.cards.length >= 2);
+  assert.ok(result.cards.every(card=>!card.trail.includes("Piercing & Tattoo")));
+  assert.ok(new Set(result.cards.map(card=>idx.byId.get(card.id).query)).size >= 2);
+});
+
+test("separate color and size options do not prove a purchasable combination",()=>{
+  const state = {resultIds:["B09RPRRNVP"]};
+  const plan = rag.makePlan({action:"detail",tasks:["size","color"],refs:[1],color:"black"});
+  const result = rag.runModel(idx,"第一款有哪些颜色和尺码？能确认黑色和 8.5 码这个组合吗？",state,plan);
+  assert.equal(result.plan.size,"8.5");
+  assert.equal(result.cards[0].combination.confirmed,false);
+  assert.match(result.cards[0].combination.text,/无法确认「Black \/ 8.5」组合/);
 });
 
 test("follow-up evidence keeps the displayed positions and does not invent missing products",()=>{

@@ -6,6 +6,19 @@
   const labels = {beauty:"美妆个护", electronics:"电子数码", fashion:"服饰鞋包", garden:"家居园艺", grocery:"食品杂货"};
   const taskLabels = {image:"展示图片",price:"核对目录价",price_history:"核对历史价格",size:"核对尺码",color:"核对颜色",material:"核对材质",specs:"查看规格",recommend:"解释选择",compare:"对比商品",variant_price:"核对选项价格",inventory:"核对库存",compatibility:"核对适用性",current_price:"核对现价"};
   const priceHistoryNote = "目录只记录了未标注日期的价格快照，缺少按日期排列的历史价格或涨跌趋势。";
+  const catalogUses = [
+    [/\bwalking\b/i,"日常步行"],[/\bsandals\b.*\b(?:beach|summer)\b|\bsummer sandals\b/i,"夏季穿着"],
+    [/\b(?:ankle|platform)\b.*\b(?:boots?|booties|shoes)\b|ankle & bootie/i,"休闲穿搭"],
+    [/\b(?:toothbrush(?:es)?|tooth brush)\b/i,"刷牙清洁"],[/\bdental floss\b/i,"清洁牙缝"],
+    [/\b(?:shampoos?|conditioners?)\b/i,"日常洗护"],[/\b(?:loofahs?|bath sponges?)\b/i,"沐浴清洁"],
+    [/\b(?:make-?up remover|micellar water)\b/i,"卸妆"],[/\b(?:lip balms?|lip care)\b/i,"唇部护理"],
+    [/\b(?:phone stand|phone holder)\b/i,"桌面支撑手机"],[/\b(?:phone case|protective case)\b/i,"保护手机外壳"],
+  ];
+  const requestedAccessory = [
+    [/手机壳|手机保护壳|\b(?:phone|iphone|galaxy|pixel)\s*(?:\d+\s*)?(?:pro\s*)?case\b/i,"case"],
+    [/手机支架|\b(?:phone|cell phone) stand\b/i,"stand"],
+    [/充电器|充电头|\bcharger\b/i,"charger"],[/充电线|数据线|\b(?:charging|usb) cable\b/i,"cable"]
+  ];
   const types = [
     [/防晒/,"sunscreen"],[/面霜|保湿霜/,"face moisturizer"],[/面膜/,"face mask"],[/洗面奶|洁面/,"facial cleanser"],
     [/洗发[水露]|洗头/,"shampoo"],[/护发素/,"conditioner"],[/口红|唇膏/,"lipstick balm"],[/香水/,"perfume"],
@@ -187,11 +200,34 @@
     const modelSuffix = /\b(?:iphone|ipad|galaxy|pixel|macbook)\b/.test(normalized)
       ? "(?!\\s+(?:pro|max|plus|mini|air|ultra))" : "";
     const targetPattern = new RegExp("\\b"+normalized+"\\b"+modelSuffix,"i");
-    const matches = p.compatibility.filter(x=>targetPattern.test(compact(x)));
+    const clauses = p.compatibility.flatMap(text=>text.split(/(?<=[.!?;])\s+|[。；]|,\s*(?=(?:not compatible|incompatible|not for|does not|do not)\b)/i));
+    const matches = clauses.filter(x=>targetPattern.test(compact(x)));
     const negative = matches.find(x=>/\b(?:not compatib|incompatib|does not|do not|not for|except|excludes?)\w*/i.test(x));
     if (negative) return {status:"incompatible",evidence:negative};
     const positive = matches.find(x=>/\b(?:compatib|support|designed for|fits|works with)\w*/i.test(x) && !/\b(?:may|might|not|without|except)\b/i.test(x));
     return {status:positive ? "supported" : "unconfirmed",evidence:positive || null};
+  }
+  function catalogReason(card) {
+    const facts = new Map(card.facts ?? []);
+    if (facts.has("兼容线索") && card.compatibilityTarget) return "目录兼容列表明确列出 " + card.compatibilityTarget + "。";
+    const path = (card.trail || "").split("›").at(-1)?.trim();
+    const use = catalogUses.find(([pattern])=>pattern.test([path,card.name].join(" ")))?.[1];
+    const material = facts.get("材质");
+    const parts = [use && "适合" + use, material && "目录标注" + materialText(material)].filter(Boolean);
+    if (parts.length) return parts.join("，") + "。";
+    if (path) return "目录将此商品归为「" + path + "」。";
+    return "目录未提供足够的功能或用途信息。";
+  }
+  function optionCombination(p, plan, size) {
+    if (!plan.color || !plan.size || !plan.tasks.includes("color") || !plan.tasks.includes("size")) return null;
+    const color = colorOptions(p).find(option=>tokens(option.value).includes(plan.color));
+    const variant = size.kind === "option" && sizeOptions(p).find(option=>option.value === size.label);
+    const label = (color?.value || plan.color) + " / " + (variant?.value || plan.size);
+    const sameAsin = Boolean(color?.asin && color.asin === variant?.asin);
+    const sameSelectedProduct = color?.selected === true && variant?.selected === true;
+    return sameAsin || sameSelectedProduct ?
+      {label,confirmed:true,text:"目录记录了「" + label + "」组合。实时库存仍待核实。"} :
+      {label,confirmed:false,text:"目录无法确认「" + label + "」组合可选。分别列出的颜色和尺码不代表可以组合。"};
   }
   function index(products) {
     const docs = [], df = new Map(), byId = new Map();
@@ -256,7 +292,7 @@
       if (plan.size && size.kind === "option") score += 8;
       if (fit?.status === "supported") score += 30;
       if (p.images.length && plan.tasks.includes("image")) score += .15;
-      if (!modelOnly && !terms.length && plan.category === "beauty" && plan.tasks.includes("recommend")) {
+      if (!exact && !terms.length && !required.length && plan.category === "beauty" && plan.tasks.includes("recommend")) {
         if (/\b(?:needles?|piercing|tattoo)\b/i.test(p.name)) score -= 2;
         if (p.brand && p.specs["Item Form"]) score += .5;
       }
@@ -266,7 +302,7 @@
       plan.sort === "price_desc" ? (b.priceBasis ?? -1)-(a.priceBasis ?? -1) : b.score-a.score) ||
       (a.priceBasis ?? Infinity)-(b.priceBasis ?? Infinity) || a.p.id.localeCompare(b.p.id));
     if (plan.budget_scope !== "total" || max === null) {
-      if (!modelOnly && plan.sort === "relevance" && plan.category && !terms.length && !plan.shoe && plan.tasks.includes("recommend")) {
+      if (plan.sort === "relevance" && plan.category && !terms.length && !exact && !plan.shoe && plan.tasks.includes("recommend")) {
         const seen = new Set(), head = [], tail = [];
         for (const hit of hits) {
           const aisle = hit.p.query || hit.p.trail;
@@ -337,6 +373,8 @@
       if (fit.status === "unconfirmed") gaps.push(plan.compatibility_target ?
         "目录缺少与 "+plan.compatibility_target+" 明确兼容的依据，请核对具体型号、接口或尺寸。" : "请提供具体设备型号或使用条件，以核对兼容性。");
     }
+    const combination = optionCombination(p,plan,size);
+    if (combination) facts.push(["颜色与尺码组合",combination.text,"customization_options"]);
     if (has("image") && !p.images.length) gaps.push("目录未记录可展示的商品图。");
     let reason = null;
     if (has("recommend")) {
@@ -354,6 +392,7 @@
     }
     const matchedEvidence = matchedTerms.map(([term,source])=>({term,field:source.field,excerpt:String(source.excerpt).slice(0,250)}));
     return {id:p.id,position,name:p.name,category:p.category,trail:p.trail,brand:p.brand,price:p.price,listPrice:p.listPrice,matchedEvidence,
+      combination,compatibilityTarget:plan.compatibility_target,
       images:has("image") || plan.action === "search" ? p.images : [],facts,gaps,reason,link:"https://www.amazon.com/dp/"+p.id};
   }
   function compare(cards) {
@@ -371,7 +410,32 @@
     return execute(idx,question,state,plan,foreignCurrency);
   }
   function runModel(idx,question,state,remote) {
-    return execute(idx,question,state,validatedPlan(remote),false,true);
+    const plan = validatedPlan(remote);
+    const request = localPlan(question).plan;
+    const fresh = /^(?:现在|这次|那就|接下来)?\s*(?:换成|改成|改搜|改找|重新找|换一类|换个品类|switch to\b|instead[, ]+find\b|search for a different\b)/i;
+    if (fresh.test(question.trim()) && (request.terms.length || request.category) && !request.refs.length &&
+        (request.category || plan.terms.length || /找|搜|推荐|有哪|find|search/i.test(question))) {
+      plan.action = "search";
+      plan.refs = [];
+      plan.terms = plan.terms.length ? plan.terms : request.terms;
+    }
+    if (request.compatibility_target && (plan.compatibility_target || plan.tasks.includes("compatibility") || plan.action === "search")) {
+      plan.compatibility_target = request.compatibility_target;
+      if (!plan.tasks.includes("compatibility")) plan.tasks.push("compatibility");
+    }
+    if (plan.action === "search" && plan.compatibility_target) {
+      const type = requestedAccessory.find(([pattern])=>pattern.test(question))?.[1];
+      if (type && !plan.required_terms?.some(term=>tokens(term).includes(type))) {
+        plan.required_terms = [...(plan.required_terms ?? []),type].slice(0,8);
+      }
+    }
+    if (plan.action !== "search" && request.color && request.size && request.tasks.includes("color") && request.tasks.includes("size")) {
+      plan.color = request.color;
+      plan.size = request.size;
+      plan.size_system = request.size_system ?? plan.size_system;
+      plan.tasks = unique([...plan.tasks,"color","size"]);
+    }
+    return execute(idx,question,state,plan,false,true);
   }
   function execute(idx,question,state,plan,foreignCurrency = false,modelOnly = false) {
     const retrievalStart = performance.now();
@@ -577,6 +641,6 @@
       generation_ms:generationMs ?? null, model_and_config_version:version ?? null, ...meta
     };
   }
-  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,
+  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,
     localConfigVersion:"webshop-local-v2"};
 });
