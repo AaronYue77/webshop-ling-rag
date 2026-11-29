@@ -358,6 +358,50 @@ function productEvidence(card) {
   if (card.gaps?.length) body.append(node("p","gaps",card.gaps.join(" ")));
   return body;
 }
+function answerLines(out, question) {
+  const cards = out.cards ?? [];
+  const tasks = out.plan?.tasks ?? [];
+  const history = tasks.includes("price_history");
+  const recommendations = out.plan?.action === "search" && tasks.includes("recommend") && cards.length > 0;
+  const combination = cards.some(card=>card.combination);
+  const checksOptions = out.plan?.action === "detail" && (tasks.includes("color") || tasks.includes("size"));
+  const compatibility = cards.length > 0 && tasks.includes("compatibility") && out.plan?.compatibility_target;
+  const snapshot = out.plan ? ShopRag.verifiedPriceComparison(out,question) : null;
+  const shownTasks = new Set(["compare",...(snapshot ? ["price"] : []),...(compatibility ? ["compatibility"] : []),
+    ...(checksOptions ? ["color","size"] : [])]);
+  const verifiedOnly = (snapshot || compatibility || checksOptions) && tasks.every(task=>shownTasks.has(task));
+  if (out.noMatch) return [{text:out.noMatch}];
+  if (out.plan?.action === "detail" && !cards.length && out.notes?.length) return out.notes.map(text=>({text}));
+  const lines = (recommendations || verifiedOnly ? [] : out.reply_paragraphs ?? []).map(text=>({text}));
+  if (snapshot) lines.unshift({text:snapshot});
+  if (recommendations || checksOptions || compatibility || combination) {
+    for (const card of cards) {
+      const facts = new Map(card.facts ?? []);
+      const title = card.name?.split(/[,，]/)[0].trim() || card.name || card.id || "";
+      const name = title.length > 68 ? title.slice(0,65).replace(/\s+\S*$/,"") + "…" : title;
+      const info = [];
+      if (recommendations) {
+        info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
+        const promotional = /100\s*%\s*(?:有效|清洁|杀|effective)|保证(?:有效|去除|消除)|\bguaranteed results\b/i.test(card.modelReason || "");
+        if (!compatibility) info.push((!promotional && card.modelReason) || ShopRag.catalogReason(card));
+      }
+      if (compatibility) {
+        const target = out.plan.compatibility_target;
+        if (facts.has("兼容线索")) info.push("目录的兼容说明明确列出 " + target + "。");
+        else if (facts.has("不兼容线索")) info.push("目录明确标注与 " + target + " 不兼容。");
+        else info.push("目录资料不足，无法确认与 " + target + " 兼容。");
+      }
+      if (tasks.includes("color")) info.push("颜色" + (facts.has("颜色选项") ? "有 " + facts.get("颜色选项") : "选项未记录") + "。");
+      if (tasks.includes("size")) info.push("可选尺码" + (facts.has("尺码选项") ? "有 " + facts.get("尺码选项") : "未记录") + "。");
+      if (card.combination) info.push(card.combination.text);
+      lines.push({label:"第 " + card.position + " 款" + (name ? " · " + name + "。" : "。"),text:info.join(" ")});
+    }
+  }
+  if (history && !lines.some(({text})=>/没有.{0,15}(历史价|价格历史)|缺少.{0,15}(历史价|价格走势)|无法.{0,15}(历史价|价格趋势)|(?:no|without|cannot establish).{0,26}price history/i.test(text))) {
+    lines.push({text:ShopRag.priceHistoryNote,gap:true});
+  }
+  return lines;
+}
 function renderTurn(event) {
   const turn = node("article","turn");
   turn.dataset.questionId = event.questionId;
@@ -389,7 +433,7 @@ function renderTurn(event) {
       checks.append(node("p","gaps","沿用前一份清单的序号，核对" + positions.join("、") + "。"));
     }
     for (const note of out.notes ?? []) {
-      if (out.plan?.action === "search" && out.plan.tasks?.includes("price_history") && note === ShopRag.priceHistoryNote) continue;
+      if (out.plan?.tasks?.includes("price_history") && note === ShopRag.priceHistoryNote) continue;
       checks.append(node("p","gaps",note));
     }
     if (checks.children.length > 1) content.append(checks);
@@ -407,34 +451,10 @@ function renderTurn(event) {
     }));
   } else {
     const tasks = out.plan?.tasks ?? [];
-    const itemRecommendations = out.plan?.action === "search" && tasks.includes("recommend");
-    const hasCombination = cards.some(card=>card.combination);
-    const combinationOnly = hasCombination && ShopRag.localPlan(event.question || "").plan.tasks.every(
-      task=>["size","color","specs"].includes(task));
-    const prose = (itemRecommendations && cards.length) || combinationOnly ? [] : out.reply_paragraphs ?? [];
-    for (const paragraph of prose) bubble.append(node("p",null,paragraph));
-    if (itemRecommendations || hasCombination) {
-      for (const card of cards) {
-        const facts = new Map(card.facts ?? []);
-        const title = card.name?.split(/[,，]/)[0].trim() || card.name || card.id || "";
-        const name = title.length > 68 ? title.slice(0,65).replace(/\s+\S*$/,"") + "…" : title;
-        const info = [];
-        if (itemRecommendations) {
-          info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
-          info.push(card.modelReason || ShopRag.catalogReason(card));
-        }
-        if (tasks.includes("color")) info.push("颜色" + (facts.has("颜色选项") ? "有 " + facts.get("颜色选项") : "选项未记录") + "。");
-        if (tasks.includes("size")) info.push("可选尺码" + (facts.has("尺码选项") ? "有 " + facts.get("尺码选项") : "未记录") + "。");
-        if (card.combination) info.push(card.combination.text);
-        const reason = node("p",null);
-        reason.append(node("strong",null,"第 " + card.position + " 款" + (name ? " · " + name + "。" : "。")),
-          node("span",null,info.join(" ")));
-        bubble.append(reason);
-      }
-    }
-    if (out.plan?.action === "search" && tasks.includes("price_history") &&
-        !prose.some(paragraph=>/没有.{0,15}(历史价|价格历史)|缺少.{0,15}(历史价|价格走势)|无法.{0,15}(历史价|价格趋势)|(?:no|without|cannot establish).{0,26}price history/i.test(paragraph))) {
-      bubble.append(node("p","gaps",ShopRag.priceHistoryNote));
+    for (const {label,text,gap} of answerLines(out,event.question)) {
+      const paragraph = node("p",gap ? "gaps" : null,label ? undefined : text);
+      if (label) paragraph.append(node("strong",null,label),node("span",null,text));
+      bubble.append(paragraph);
     }
     if (!bubble.children.length) bubble.append(node("p",null,"此历史记录只保存了目录依据。"));
     const withPictures = cards.filter(card=>card.images?.length || out.plan?.action === "search");
@@ -726,7 +746,7 @@ function answerEvidence(out) {
   }
   return JSON.stringify(catalog);
 }
-function selectedSearchAnswer(retrieved, selections, state, question) {
+function selectedSearchAnswer(retrieved, selections, question) {
   if (!Array.isArray(selections) || selections.length > retrieved.plan.limit) {
     throw new ConnectionError("Kaggle 未返回可核对的商品清单，请重试。");
   }
@@ -740,8 +760,8 @@ function selectedSearchAnswer(retrieved, selections, state, question) {
     return {...card,position:i+1,reason:null,modelReason:typeof reason === "string" ? reason.trim() : "",
       facts:[...card.facts,["推荐依据原文",quote,"目录证据"]]};
   });
-  return {...retrieved,cards,state:cards.length ? {resultIds:cards.map(card=>card.id),active:cards.length === 1 ? 1 : null,
-    lastQuestion:question} : state};
+  return {...retrieved,cards,state:{resultIds:cards.map(card=>card.id),active:cards.length === 1 ? 1 : null,
+    lastQuestion:question}};
 }
 async function ask(text) {
   const question = text.trim();
@@ -755,7 +775,7 @@ async function ask(text) {
   const owner = thread;
   const config = settings;
   const event = {type:"question",time:new Date().toISOString(),session:owner.id,question,mode:"remote",
-    questionId:newId(),adapter:true,version:config.version,workbenchBuild:"2026-11-29",pending:true};
+    questionId:newId(),adapter:true,version:config.version,workbenchBuild:"2026-11-29.2",pending:true};
   processing = event.questionId;
   pending = null;
   owner.events.push(event);
@@ -791,7 +811,7 @@ async function ask(text) {
     }
     event.answerGenerationMs = reply.generation_ms ?? null;
     if (event.answerGenerationMs !== null) event.generationMs = (event.planningMs ?? 0) + event.answerGenerationMs;
-    const displayed = retrieved.plan.action === "search" ? selectedSearchAnswer(retrieved,reply.selections,owner.state,question) : retrieved;
+    const displayed = retrieved.plan.action === "search" ? selectedSearchAnswer(retrieved,reply.selections,question) : retrieved;
     event.answer = {...displayed,reply_paragraphs:reply.paragraphs};
     owner.state = displayed.state;
   } catch (error) {
@@ -931,6 +951,7 @@ function exportThread(threadToExport) {
     planner_status:item.plannerStatus ?? null,planner_stage:item.plannerStage ?? null,
     planning_ms:item.planningMs ?? null,answer_generation_ms:item.answerGenerationMs ?? null,
     workbench_build:item.workbenchBuild ?? null,
+    displayed_reply:item.answer ? answerLines(item.answer,item.question).map(({label,text})=>[label,text].filter(Boolean).join(" ")) : null,
     recalled_pages:item.answer?.recalledPages ?? item.recalledPages ?? null,
     retrieval_ms:item.answer?.retrievalMs ?? item.retrievalMs ?? null,
     resolution:item.resolution ?? null,error:item.error ?? item.code ?? null

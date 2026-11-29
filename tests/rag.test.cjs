@@ -131,9 +131,9 @@ test("live answers follow the model plan without merging constraints from local 
       label === "筛选依据" && value === "leather" && field === "商品说明"));
   }
   assert.throws(()=>rag.runModel(idx,"男士皮鞋",{},null),/Invalid planner output/);
-  const noReference = rag.runModel(idx,"比较第一款和第二款",{resultIds:["B07CN9RZ1C","B09S3TWKSC"]},
+  const comparison = rag.runModel(idx,"比较第一款和第二款",{resultIds:["B07CN9RZ1C","B09S3TWKSC"]},
     rag.makePlan({action:"compare"}));
-  assert.deepEqual(noReference.cards,[]);
+  assert.deepEqual(comparison.cards.map(card=>card.id),["B07CN9RZ1C","B09S3TWKSC"]);
 });
 
 test("model-specified evidence phrases must all match and exclusions block matching products",()=>{
@@ -214,7 +214,7 @@ test("workbench only presents prose received from Kaggle and logs a failed answe
 
 test("answer renders collapsed checks before prose, images, and catalog details",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
-  const workflow = source.slice(source.indexOf("function renderTurn("),source.indexOf("function renderBreadcrumbs("));
+  const workflow = source.slice(source.indexOf("function answerLines("),source.indexOf("function renderBreadcrumbs("));
   const element = (tag,className)=>({tag,className,children:[],dataset:{},setAttribute(){},
     append(...items){this.children.push(...items);}});
   const render = vm.runInNewContext(workflow+"\nrenderTurn",{node:element,productCard:()=>element("button"),
@@ -232,7 +232,7 @@ test("answer renders collapsed checks before prose, images, and catalog details"
 test("model reasons appear in the reply, with catalog options on the image cards",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
   const cardSource = source.slice(source.indexOf("function productCard("),source.indexOf("function productEvidence("));
-  const turnSource = source.slice(source.indexOf("function renderTurn("),source.indexOf("function renderBreadcrumbs("));
+  const turnSource = source.slice(source.indexOf("function answerLines("),source.indexOf("function renderBreadcrumbs("));
   const node = (tag,className,text)=>({tag,className,text,children:[],dataset:{},classList:{add(){}},setAttribute(){},
     append(...items){this.children.push(...items);},querySelector(){return this.children[0];}});
   const tile = (_label,_price,image)=>{
@@ -292,13 +292,16 @@ test("broad live recommendations diversify everyday catalogue aisles",()=>{
   const result = rag.runModel(idx,"挑两件美妆个护，分别说下用途",{},plan);
   assert.ok(result.cards.length >= 2);
   assert.ok(result.cards.every(card=>!card.trail.includes("Piercing & Tattoo")));
-  assert.ok(new Set(result.cards.map(card=>idx.byId.get(card.id).query)).size >= 2);
+  assert.equal(new Set(result.cards.map(card=>card.trail.split("›")[1]?.trim())).size,result.cards.length);
 });
 
 test("separate color and size options do not prove a purchasable combination",()=>{
   const state = {resultIds:["B09RPRRNVP"]};
-  const plan = rag.makePlan({action:"detail",tasks:["size","color"],refs:[1],color:"black"});
+  const plan = rag.makePlan({action:"search",tasks:["size","color","price_history"],max_price:50,color:"black"});
   const result = rag.runModel(idx,"第一款有哪些颜色和尺码？能确认黑色和 8.5 码这个组合吗？",state,plan);
+  assert.equal(result.plan.action,"detail");
+  assert.equal(result.plan.max_price,null);
+  assert.deepEqual(result.plan.tasks,["size","color"]);
   assert.equal(result.plan.size,"8.5");
   assert.equal(result.cards[0].combination.confirmed,false);
   assert.match(result.cards[0].combination.text,/无法确认「Black \/ 8.5」组合/);
@@ -310,13 +313,64 @@ test("follow-up evidence keeps the displayed positions and does not invent missi
   const answerEvidence = vm.runInNewContext(source.slice(start,source.indexOf("function selectedSearchAnswer(",start))+
     "\nanswerEvidence",{idx,TextEncoder});
   const state = {resultIds:["B09S3TWKSC","B09RPRRNVP","B09QL82H1L","B09QKJHF4Q"]};
-  const compare = rag.runModel(idx,"第三款和第一款差多少钱？",state,
+  const compare = rag.runModel(idx,"第三款、第一款和第五款差多少钱？",state,
     rag.makePlan({action:"compare",refs:[3,1,5],tasks:["price"]}));
   const evidence = JSON.parse(answerEvidence(compare));
   assert.deepEqual(evidence.requested_positions,[3,1,5]);
   assert.deepEqual(evidence.products.map(item=>[item.position,item.snapshot_price_usd]),[[3,23.29],[1,6.99]]);
   assert.ok(evidence.notes.some(note=>note.includes("没有第 5 款")));
   assert.deepEqual(compare.state.resultIds,state.resultIds);
+});
+
+test("verified comparison answers the direction asked and handles ties and missing items",()=>{
+  const action = rag.makePlan({action:"detail",refs:[1],tasks:["price_history"]});
+  const question = "这两件里哪个更贵？贵了多少？";
+  const state = {resultIds:["B09GLMTMHM","B08LD3XCPQ"]};
+  const result = rag.runModel(idx,question,state,action);
+  assert.deepEqual(result.plan.refs,[1,2]);
+  assert(!result.plan.tasks.includes("price_history"));
+  assert.match(rag.verifiedPriceComparison(result,question),/第 2 款.*更高.*\$0\.35/);
+  const tied = {...result,cards:result.cards.map(card=>({...card,price:1000}))};
+  assert.match(rag.verifiedPriceComparison(tied,question),/相同.*\$10\.00/);
+  assert.match(rag.verifiedPriceComparison({...result,cards:result.cards.slice(0,1)},question),/第 2 款.*无法算出/);
+  const sizeQuestion = "第一款和第二款的尺寸差多少？";
+  const sizeResult = rag.runModel(idx,sizeQuestion,state,rag.makePlan({action:"compare",tasks:["specs"]}));
+  assert.equal(rag.verifiedPriceComparison(sizeResult,sizeQuestion),null);
+});
+
+test("a no-match search clears the reference list once Kaggle accepts the result",()=>{
+  const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
+  const select = vm.runInNewContext(source.slice(source.indexOf("function selectedSearchAnswer("),source.indexOf("async function ask("))+
+    "\nselectedSearchAnswer");
+  const q = "改找手机壳，有能适配 iPhone 13 的么？";
+  const previous = {resultIds:["B01M7U6F8T"],active:1,lastQuestion:"手机支架"};
+  const answer = rag.runModel(idx,q,previous,rag.makePlan({action:"detail",tasks:["compatibility"],terms:["phone case"],refs:[1]}));
+  assert.match(answer.noMatch,/iPhone 13 的手机壳/);
+  const displayed = select(answer,[],q);
+  assert.equal(displayed.state.resultIds.length,0);
+  assert.equal(displayed.state.active,null);
+  assert.equal(displayed.state.lastQuestion,q);
+  const next = rag.runModel(idx,"那刚才第一款有黑色吗？",displayed.state,rag.makePlan({action:"detail",tasks:["color"],refs:[1]}));
+  assert.equal(next.cards.length,0);
+});
+
+test("answer text confirms only the exact recorded fit and avoids repeating catalog guarantees",()=>{
+  const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
+  const answerLines = vm.runInNewContext(source.slice(source.indexOf("function answerLines("),source.indexOf("function renderTurn("))+
+    "\nanswerLines",{ShopRag:rag});
+  const q = "刚才第一款也能用在 iPhone 13 Pro 上吗？";
+  const plan = rag.makePlan({action:"detail",tasks:["compatibility"],refs:[1]});
+  const stand = rag.runModel(idx,q,{resultIds:["B01M7U6F8T"]},plan);
+  stand.reply_paragraphs = ["无法确认与 iPhone 13 兼容。"];
+  assert.match(answerLines(stand,q)[0].text,/明确列出 iPhone 13 Pro/);
+  const unsupported = rag.runModel(idx,"第一款可以用在 iPhone 13 Pro 上吗？",{resultIds:["B09S3TWKSC"]},plan);
+  unsupported.reply_paragraphs = ["当然兼容。"];
+  assert.match(answerLines(unsupported,q)[0].text,/无法确认与 iPhone 13 Pro 兼容/);
+  const beauty = rag.runModel(idx,"找舌刮器，说说用途",{},rag.makePlan({category:"beauty",terms:["tongue scraper"],tasks:["recommend"]}));
+  const scraper = beauty.cards.find(card=>card.id === "B08LD3XCPQ");
+  const lines = answerLines({...beauty,cards:[{...scraper,modelReason:"100% 有效清洁。"}]},"它的用途是什么？");
+  assert.match(lines[0].text,/清洁舌面/);
+  assert.doesNotMatch(lines[0].text,/100\s*%/);
 });
 
 test("splits have unique full inputs and isolated ASIN families and contexts",()=>{

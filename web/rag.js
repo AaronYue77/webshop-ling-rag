@@ -10,6 +10,8 @@
     [/\bwalking\b/i,"日常步行"],[/\bsandals\b.*\b(?:beach|summer)\b|\bsummer sandals\b/i,"夏季穿着"],
     [/\b(?:ankle|platform)\b.*\b(?:boots?|booties|shoes)\b|ankle & bootie/i,"休闲穿搭"],
     [/\b(?:toothbrush(?:es)?|tooth brush)\b/i,"刷牙清洁"],[/\bdental floss\b/i,"清洁牙缝"],
+    [/\btongue (?:cleaner|scraper)s?\b/i,"清洁舌面"],[/\bhair (?:drying )?towels?\b/i,"擦干头发"],
+    [/\bcotton (?:balls?|pads?|swabs?)\b/i,"日常清洁或卸妆"],
     [/\b(?:shampoos?|conditioners?)\b/i,"日常洗护"],[/\b(?:loofahs?|bath sponges?)\b/i,"沐浴清洁"],
     [/\b(?:make-?up remover|micellar water)\b/i,"卸妆"],[/\b(?:lip balms?|lip care)\b/i,"唇部护理"],
     [/\b(?:phone stand|phone holder)\b/i,"桌面支撑手机"],[/\b(?:phone case|protective case)\b/i,"保护手机外壳"],
@@ -19,6 +21,8 @@
     [/手机支架|\b(?:phone|cell phone) stand\b/i,"stand"],
     [/充电器|充电头|\bcharger\b/i,"charger"],[/充电线|数据线|\b(?:charging|usb) cable\b/i,"cable"]
   ];
+  const accessoryLabels = {case:"手机壳",stand:"手机支架",charger:"充电器",cable:"充电线"};
+  const priceComparison = /(?:更|最)(?:贵|便宜)|价差|差(?:了)?(?:多少钱|几块钱|多少美元)|哪个价格更[高低]|\b(?:cheaper|pricier|more expensive|lower price|higher price|price difference)\b/i;
   const types = [
     [/防晒/,"sunscreen"],[/面霜|保湿霜/,"face moisturizer"],[/面膜/,"face mask"],[/洗面奶|洁面/,"facial cleanser"],
     [/洗发[水露]|洗头/,"shampoo"],[/护发素/,"conditioner"],[/口红|唇膏/,"lipstick balm"],[/香水/,"perfume"],
@@ -71,8 +75,8 @@
   function localPlan(question, state = {}) {
     const q = strip(question);
     const refs = unique([
-      ...[...q.matchAll(/第\s*(十一|十二|[一二两三四五六七八九十]|\d{1,2})\s*(?:款|件|个|双|项|条)?/g)].map(m=>Number(m[1]) || cn[m[1]]),
-      ...[...q.matchAll(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b|(?:#|item\s+)(\d{1,2})\b/gi)].map(m=>ordinals[m[1]?.toLowerCase()] || Number(m[2])),
+      ...[...q.matchAll(/第\s*(十一|十二|[一二两三四五六七八九十]|\d{1,2})\s*(?:款|件|个|双|项|条|(?=[，、。？！?!和与跟呢]|$))/g)].map(m=>Number(m[1]) || cn[m[1]]),
+      ...[...q.matchAll(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b(?!\s+(?:gen(?:eration)?|edition|party)\b)|(?:#|item\s+)(\d{1,2})\b/gi)].map(m=>ordinals[m[1]?.toLowerCase()] || Number(m[2])),
       ...[...q.matchAll(/(?:对比|比较)\s*(\d{1,2})\s*(?:和|与|、|\/|vs\.?)\s*(\d{1,2})/gi)].flatMap(m=>[Number(m[1]),Number(m[2])])
     ]);
     const tasks = [];
@@ -81,15 +85,17 @@
     has("price_history",/历史.{0,3}(?:价|售价)|价格[走势趋变]|过去.*(?:价|钱)|涨价|降价|historical|price history|price trend/i);
     has("current_price",/现价|(?:现在|当前|实时|今日|今天|实际到手).{0,14}(?:价|多少钱)|current price|today.s price|live price/i);
     has("price",/价格|目录价|价位|售价|花费|多少钱|便宜|price|cost|cheaper/i);
+    if (priceComparison.test(q) && !tasks.includes("price")) tasks.push("price");
     has("size",/尺码|几码|\d\s*码|\bsizes?\b|\b(?:US|UK|EU)\s*\d/i);
     has("color",/颜色|色号|配色|colou?rs?/i);
     has("material",/材质|面料|成分|materials?|fabric|ingredients/i);
     has("specs",/规格|尺寸|参数|重量|容量|区别|差异|specs?|specifications?|dimensions?|weight|differences?/i);
     has("recommend",/推荐|理由|怎么选|如何选|适合我|值得|为什么|还需.*确认|recommend|why|which should|how to choose/i);
-    has("compare",/对比|比较(?!喜欢)|差多少钱|哪个更便宜|\bcompare\b|cheaper|price difference|\bvs\.?\b/i);
+    has("compare",/对比|比较(?!喜欢)|\bcompare\b|\bvs\.?\b/i);
+    if (priceComparison.test(q) && !tasks.includes("compare")) tasks.push("compare");
     has("variant_price",/各自.*(?:价|钱)|独立.*(?:价|钱)|选项.*价|每个.*(?:价|钱)|分尺码.*(?:价|钱)|不同.*尺码.*价|(?:size|variant|option).{0,18}price|price.{0,12}per (?:size|option|variant)/i);
     has("inventory",/库存|现货|有没有货|有货|还剩|到货|in stock|inventory|stock|available now/i);
-    has("compatibility",/兼容|通用|能否.{0,25}用|能给.{1,25}用|能用在|适配|compatib|work with|works with|fit my|supports?\b/i);
+    has("compatibility",/兼容|通用|能否.{0,25}用|能给.{1,25}用|(?:能|可以)用在|适配|compatib|work with|works with|fit my|supports?\b/i);
     const category = Object.keys(categoryPatterns).find(k=>categoryPatterns[k].test(q));
     const shoe = /鞋(?!柜|架|盒|带|油|垫)|凉拖|短靴|靴子|\b(?:shoes?|footwear|boots?|sneakers?|sandals?|slippers?|loafers?|flats?)\b/i.test(q);
     const audience = /女士|女[朋友鞋款]|女性|女友|送她|女生|\bwomen'?s?\b|\bgirlfriend\b|\blad(?:y|ies)\b/i.test(q) ? "women" :
@@ -102,6 +108,7 @@
     if (size && !tasks.includes("size")) tasks.push("size");
     const colorKey = Object.keys(colors).find(key=>q.includes(key+"色"));
     const color = colorKey ? colors[colorKey] : /\b(black|white|red|pink|blue|gr[ae]y|green|brown|purple|yellow|beige|silver|gold|orange|nude)\b/i.exec(q)?.[1];
+    if (color && size && !tasks.includes("color")) tasks.push("color");
     const foreignCurrency = /人民币|欧元|英镑|日元|港币|[¥￥€£]|\b(?:CNY|RMB|EUR|GBP|JPY|HKD|CAD|AUD)\b/i.test(q);
     const range = /(?:\$\s*)?(\d+(?:\.\d+)?)\s*(?:美元|USD|dollars?)?\s*(?:到|至|[–—-]|\band\b)\s*(?:\$\s*)?(\d+(?:\.\d+)?)\s*(?:美元|USD|dollars?)/i.exec(q);
     const dollar = /(?:\$\s*([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s*(?:美元|美金|USD\b|dollars?\b))/i.exec(q);
@@ -132,14 +139,14 @@
       tasks,category,shoe,audience,size,size_system:systemText ? ({"美码":"US","英码":"UK","欧码":"EU"}[systemText] || systemText) : shoe && size ? "US" : null,
       max_price:!foreignCurrency && range ? n(range[2]) : !foreignCurrency && budget && amount ? n(amount[1] || amount[2]) : null,
       min_price:!foreignCurrency && range ? n(range[1]) : !foreignCurrency && min && amount ? n(amount[1] || amount[2]) : null,
-      price_exclusive:/低于|小于|(?:under|below|less than)\b/i.test(q),color,
+      price_exclusive:/低于|小于(?!等于)|\b(?:under|below|less than(?!\s+or equal))\b/i.test(q),color,
       terms:unique([...types.filter(([rx])=>rx.test(q)).flatMap(([,value])=>value.split(" ")),...english]),
       refs,limit:take ? (Number(take[1] || take[2] || take[3]) || cn[take[1] || take[2]] || {two:2,three:3,four:4,five:5}[take[3]?.toLowerCase()]) : all ? 12 : 4,
       sort:/从低到高|最便宜|cheapest|lowest price/i.test(q) ? "price_asc" : /从高到低|最贵|most expensive|highest price/i.test(q) ? "price_desc" : "relevance",
       compatibility_target:compatTarget,
       budget_scope:/总[价预共计]|合计|一共|加起来|一起.{0,6}(?:美元|预算)|total|combined|altogether/i.test(q) ? "total":"item"
     });
-    return {plan,foreignCurrency};
+    return {plan,foreignCurrency,explicitCount:take ? plan.limit : null};
   }
   function validatedPlan(remote) {
     if (!remote || typeof remote !== "object" || !["search","detail","compare"].includes(remote.action) ||
@@ -305,11 +312,12 @@
       if (plan.sort === "relevance" && plan.category && !terms.length && !exact && !plan.shoe && plan.tasks.includes("recommend")) {
         const seen = new Set(), head = [], tail = [];
         for (const hit of hits) {
-          const aisle = hit.p.query || hit.p.trail;
+          const aisle = hit.p.trail.split("›")[1]?.trim() || hit.p.query || hit.p.trail;
           if (!seen.has(aisle) && hit.score >= 0) { seen.add(aisle); head.push(hit); }
           else tail.push(hit);
         }
-        return {hits:[...head,...tail].slice(0,plan.limit),total:hits.length};
+        const pool = modelOnly && head.length >= plan.resultLimit ? head : [...head,...tail];
+        return {hits:pool.slice(0,plan.limit),total:hits.length};
       }
       return {hits:hits.slice(0,plan.limit),total:hits.length};
     }
@@ -403,6 +411,17 @@
     if (prices.length === 2) return "第 "+prices[0].position+" 款的目录快照价更低（"+money(prices[0].price)+" 对 "+money(prices[1].price)+"），相差 "+money(prices[1].price-prices[0].price)+"。";
     return "第 "+prices[0].position+" 款快照价最低，最高与最低相差 "+money(prices.at(-1).price-prices[0].price)+"。";
   }
+  function verifiedPriceComparison(answer, question) {
+    const {plan,cards} = answer;
+    if (plan?.action !== "compare" || !plan.tasks.includes("price") || !priceComparison.test(question || "")) return null;
+    const missing = plan.refs.filter(position=>!cards.some(card=>card.position === position && Number.isFinite(card.price)));
+    if (missing.length) return "第 " + missing.join("、") + " 款缺少可核实的目录快照价，目前无法算出完整差价。";
+    if (cards.length === 2 && cards[0].price !== cards[1].price && /更贵|高出|价格更高|more expensive|pricier|higher price/i.test(question)) {
+      const [high,low] = [...cards].sort((a,b)=>b.price-a.price);
+      return "第 " + high.position + " 款的目录快照价更高（" + money(high.price) + " 对 " + money(low.price) + "），相差 " + money(high.price-low.price) + "。";
+    }
+    return compare(cards);
+  }
   function run(idx,question,state = {},remote = null) {
     const {plan:local,foreignCurrency} = localPlan(question,state);
     const plan = remote ? mergePlan(local,remote) : local;
@@ -411,13 +430,25 @@
   }
   function runModel(idx,question,state,remote) {
     const plan = validatedPlan(remote);
-    const request = localPlan(question).plan;
+    const {plan:request,explicitCount} = localPlan(question,state);
     const fresh = /^(?:现在|这次|那就|接下来)?\s*(?:换成|改成|改搜|改找|重新找|换一类|换个品类|switch to\b|instead[, ]+find\b|search for a different\b)/i;
     if (fresh.test(question.trim()) && (request.terms.length || request.category) && !request.refs.length &&
         (request.category || plan.terms.length || /找|搜|推荐|有哪|find|search/i.test(question))) {
       plan.action = "search";
       plan.refs = [];
       plan.terms = plan.terms.length ? plan.terms : request.terms;
+    } else if (request.refs.length) {
+      if (plan.action === "search" && request.tasks.length) plan.tasks = request.tasks;
+      plan.action = request.refs.length > 1 && (request.tasks.includes("compare") || plan.action === "compare") ? "compare" : "detail";
+      plan.refs = request.refs;
+      plan.tasks = unique([...plan.tasks,...request.tasks]);
+    }
+    if (plan.action === "search" && explicitCount !== null) plan.limit = explicitCount;
+    if (plan.action === "search" && request.max_price !== null && request.max_price === plan.max_price) {
+      plan.price_exclusive = request.price_exclusive;
+    }
+    if (plan.action === "compare" && priceComparison.test(question) && !request.tasks.includes("price_history")) {
+      plan.tasks = unique([...plan.tasks.filter(task=>task !== "price_history"),"price"]);
     }
     if (request.compatibility_target && (plan.compatibility_target || plan.tasks.includes("compatibility") || plan.action === "search")) {
       plan.compatibility_target = request.compatibility_target;
@@ -435,7 +466,17 @@
       plan.size_system = request.size_system ?? plan.size_system;
       plan.tasks = unique([...plan.tasks,"color","size"]);
     }
-    return execute(idx,question,state,plan,false,true);
+    if (plan.action !== "search") {
+      plan.max_price = null;
+      plan.min_price = null;
+    }
+    const result = execute(idx,question,state,plan,false,true);
+    if (plan.action === "search" && !result.cards.length && plan.compatibility_target) {
+      const accessory = requestedAccessory.find(([pattern])=>pattern.test(question))?.[1];
+      result.noMatch = "目录中未找到" + (plan.max_price === null ? "" : "预算内") + "可确认兼容 " +
+        plan.compatibility_target + " 的" + (accessoryLabels[accessory] || "商品") + "。";
+    }
+    return result;
   }
   function execute(idx,question,state,plan,foreignCurrency = false,modelOnly = false) {
     const retrievalStart = performance.now();
@@ -455,7 +496,7 @@
       plan.max_price !== null || plan.min_price !== null || plan.compatibility_target || plan.excluded_terms?.length ||
       !modelOnly && /目录|商品|catalog/i.test(question) && !plan.tasks.includes("inventory")) {
       const candidateLimit = modelOnly && plan.budget_scope !== "total" ? Math.max(8,plan.limit) : plan.limit;
-      const ranked = rank(idx,{...plan,limit:candidateLimit},modelOnly);
+      const ranked = rank(idx,{...plan,limit:candidateLimit,resultLimit:plan.limit},modelOnly);
       hits = ranked.hits.map((hit,i)=>({...hit,position:i+1}));
       total = ranked.total;
       basketPrice = ranked.totalPrice;
@@ -641,6 +682,6 @@
       generation_ms:generationMs ?? null, model_and_config_version:version ?? null, ...meta
     };
   }
-  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,
+  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,verifiedPriceComparison,
     localConfigVersion:"webshop-local-v2"};
 });
