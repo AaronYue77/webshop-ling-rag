@@ -138,7 +138,6 @@ Ling-3.0-tiny 基座与已发布的 LoRA 使用相同的生成设置，在同一
 | 正文格式通过率 | 98.72% | 99.36% |
 | 参考规划的 token 损失（越低越好） | 0.20694 | 0.10135 |
 
-正文格式在相同目录证据下检查。正文自动评审只得到基座 27 份、LoRA 37 份有效评分，其中 18 题有成对评分，因此无法据此比较完整题集的正文质量。
 
 [逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md)
 
