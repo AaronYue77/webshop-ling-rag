@@ -121,7 +121,7 @@ flowchart TD
   BASE -->|关闭适配器| EVAL["同测试题、提示和生成设置，对照底座与 LoRA"]
   ADAPTER -->|启用适配器| EVAL
   TESTSET -->|每模型 156 次，共 312 次| EVAL
-  EVAL --> METRICS["有效 JSON、任务宏 F1、约束与完整计划匹配"]
+  EVAL --> METRICS["有效 JSON、任务宏 F1 与约束核对"]
   EVAL --> PERITEM["逐题计划预测与参考答案"]
   ADAPTER --> DEPLOY["Kaggle 推理 Notebook 加载正式适配器"]
   CATALOG --> WEB["Windows 问答台索引目录"]

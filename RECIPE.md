@@ -48,7 +48,7 @@ python training/serve.py --adapter runs/webshop/adapter --port 8008
 | LoRA 权重 | [adapter_model.safetensors](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) |
 | 适配器配置 | [adapter_config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [webshop-config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
 | 训练、验证及测试数据 | [数据清单](data/sft/manifest.json) · [ASIN 分组](data/sft/asin-splits.json) |
-| 评测材料 | [正式测试报告](docs/results/test/per-question.md) · [评测脚本](training/evaluate.py) · [逐题 TXT 回放](LOGS.md#逐题-txt) |
+| 评测材料 | [新版 156 题复评](docs/results/test/per-question.md) · [评测脚本](training/evaluate.py) · [逐题 TXT 回放](LOGS.md#逐题-txt) |
 
 正式 `adapter_model.safetensors` 的 SHA-256 为 `a12308ed323e764e3a14fb3437a9371e8d839394cfa27f134e9db65c2e86b8c9`。
 

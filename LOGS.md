@@ -26,7 +26,7 @@ node scripts/audit-questions.cjs --run runs/webshop-run --split test
 | `retrieval_ms`、`generation_ms` | 检索与生成耗时，单位为毫秒。缺少独立生成计时的旧评测记录中，`legacy_generation_and_parse_ms` 保存生成与解析的合计耗时 |
 | `model_and_config_version`、`answer_mode` | 模型与配置版本、实际执行或回放方式 |
 
-公开评分和模型输出见[正式测试报告](docs/results/test/per-question.md)。
+新版 156 题的公开评分与模型输出见[逐题复评报告](docs/results/test/per-question.md)。
 
 ## Kaggle 运行记录
 
