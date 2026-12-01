@@ -13,7 +13,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 [![已连接 Kaggle LoRA 的 WebShop 问答台，展示左侧对话记录、完整女士鞋问答、四款商品卡和底部输入框](https://raw.githubusercontent.com/AaronYue77/webshop-ling-rag/ea594ac99579311c2c80f750d6cd0a5acec14c24/docs/webshop-workbench.png)](docs/webshop-workbench.png)
 
-*问答台连接 Kaggle LoRA 后的实跑截图。上下两段拼接后，完整展示 50 美元以内的 8.5 码女士鞋问答与四款商品卡。*
+
 
 ## 快速开始
 
