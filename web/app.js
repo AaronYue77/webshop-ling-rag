@@ -3,7 +3,6 @@ const $ = id => document.getElementById(id);
 const {products, meta} = ShopCatalog;
 const idx = ShopRag.index(products);
 const storageKey = "webshop-rag-779-v1";
-const defaultFeedback = $("feedback").textContent;
 const categories = Object.keys(meta.byCategory);
 const coverIds = {beauty:"B07B6DVG41", garden:"B06Y3VLDFB"};
 const catalogGroups = new Map(categories.map(key => [key, products.filter(p => p.category === key)]));
@@ -67,9 +66,9 @@ function button(text, handler, className = "button") {
   el.addEventListener("click",handler);
   return el;
 }
-function feedback(message = defaultFeedback) {
-  $("feedback").textContent = !frontNonce && storageFailed && message === defaultFeedback ?
-    "浏览器存储不可用或已满。关闭前可从对话记录导出 TXT。" : message;
+function feedback() {
+  $("feedback").textContent = !frontNonce && storageFailed ?
+    "浏览器存储不可用或已满。关闭前可从对话记录导出 TXT。" : "";
 }
 function historySnapshot(active = thread.id) {
   return {schema:2,active,threads:[...threads.values()].filter(item=>item.events.length),deleted:[...deletedThreads]};
@@ -419,24 +418,16 @@ function renderTurn(event) {
   const out = event.answer;
   const cards = out?.cards ?? [];
   if (out) {
-    const checks = node("details","answer-checks");
-    checks.append(node("summary",null,"查找与核对依据"));
-    const conditions = out.plan && out.plan.action !== "search" ? [] : out.conditions ?? [];
+    const followUp = out.plan && out.plan.action !== "search";
+    const conditions = followUp ? cards.map(card=>"第 " + card.position + " 款") : out.conditions ?? [];
     if (conditions.length || out.taskLabels?.length) {
-      const chips = node("div","chips");
+      const chips = node("div","chips answer-checks");
+      chips.setAttribute("role","group");
+      chips.setAttribute("aria-label","查找与核对依据");
       for (const item of conditions) chips.append(node("span","chip condition",item));
       for (const item of out.taskLabels ?? []) chips.append(node("span","chip",item));
-      checks.append(chips);
+      content.append(chips);
     }
-    if (cards.length && out.plan && out.plan.action !== "search") {
-      const positions = cards.map(card=>"第 " + card.position + " 款");
-      checks.append(node("p","gaps","沿用前一份清单的序号，核对" + positions.join("、") + "。"));
-    }
-    for (const note of out.notes ?? []) {
-      if (out.plan?.tasks?.includes("price_history") && note === ShopRag.priceHistoryNote) continue;
-      checks.append(node("p","gaps",note));
-    }
-    if (checks.children.length > 1) content.append(checks);
   }
   const bubble = node("div","reply-bubble");
   content.append(bubble);

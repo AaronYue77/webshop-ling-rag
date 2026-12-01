@@ -528,7 +528,6 @@
       plan.compatibility_target].filter(Boolean);
     const summary = cards.length ? plan.action === "search" ? "找到 "+total+" 件目录候选"+(cards.length < total ? "，显示 "+cards.length+" 件":"")+"。" :
       "已核对清单中的 "+cards.length+" 件商品。" : "目前没有可展示的匹配商品。";
-    if (cards.length && plan.tasks.includes("recommend") && !plan.tasks.includes("inventory")) notes.push("下单前请核对当前价格、库存及所选规格组合。");
     return {plan,summary,notes,cards,conditions,taskLabels:plan.tasks.map(t=>taskLabels[t]),matched:total,retrievalMs,recalledPages,
       state:{resultIds,active,lastQuestion:plan.action === "search" && cards.length ? question : state.lastQuestion || ""}};
   }

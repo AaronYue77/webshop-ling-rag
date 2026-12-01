@@ -1,17 +1,19 @@
-# WebShop RAG · 电商商品问答工作台
+# WebShop RAG · 电商检索增强生成与模型微调
 
-WebShop 是一个 Windows 商品问答台。你可以按预算、尺码、颜色等条件选购，也可以按上一轮的商品序号追问。问答台从 779 件商品中检索目录证据，Kaggle 上的 Ling-3.0-tiny LoRA 负责理解问题、核选商品和生成回答。
+WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（RAG）与模型微调项目。项目在 Kaggle 上用 4-bit QLoRA 微调 Ling-3.0-tiny，训练模型把自然语言问题转成结构化任务计划。在线流程按计划筛选商品并用 BM25 排序，再由 Kaggle 上的模型根据目录证据核选商品、生成回答。Windows 问答台是体验入口，可以按预算、尺码、颜色等条件提问，也可以按上一轮的商品序号追问。
 
 [![模型 · Ling-3.0-tiny](https://img.shields.io/badge/Model-Ling--3.0--tiny-3C4A78)](https://huggingface.co/inclusionAI/Ling-3.0-tiny)
 [![训练 · QLoRA](https://img.shields.io/badge/Training-QLoRA-6750A4)](RECIPE.md)
 [![推理 API · FastAPI](https://img.shields.io/badge/API-FastAPI-009688)](training/serve.py)
 [![Kaggle · 一键推理](https://img.shields.io/badge/Kaggle-Inference-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference)
 
-[打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载 Windows 问答台](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
+[打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载项目源码 ZIP（含 Windows 问答台）](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
 
 [快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md)
 
-![WebShop Windows 问答台截图，展示已连接的 Ling LoRA、商品推荐及目录依据](docs/webshop-workbench.png)
+![WebShop Windows 问答台的女士鞋问答示例](docs/webshop-workbench.png)
+
+*问答台示例，使用目录数据演示条件标签、回答和商品卡。*
 
 ## 快速开始
 
@@ -40,7 +42,7 @@ python -m unittest discover -s tests -p "test_*.py"
 
 > 我想给女朋友买一双 8.5 码的女士鞋，预算 50 美元以内。请给我图片、历史价格和推荐理由，并列出颜色与尺码信息。
 
-示例按女士鞋、US 8.5 码和单件预算不超过 50 美元筛选。以下是目录中对应的四条记录。逐款推荐理由写在回答框，图片卡旁可查看颜色和尺码。点回答框上方的三角按钮可查看查找与核对依据。
+示例按女士鞋、US 8.5 码和单件预算不超过 50 美元筛选。以下是目录中对应的四条记录。筛选条件和核对任务以标签直接显示在回答上方。逐款推荐理由写在回答框，图片卡旁可查看颜色和尺码。
 
 | 商品 ASIN | 目录快照价 | 选项表尺码 |
 |---|---:|---|
@@ -75,7 +77,7 @@ flowchart TD
     API -->|规划与回答| LING["Kaggle GPU · Ling LoRA"]
     API -->|返回结构化计划| SEARCH["浏览器目录 · 筛选与 BM25"]
     SEARCH -->|候选和目录证据| API
-    API -->|正文与核选商品| VIEW["可折叠核对依据 → 正文与理由 → 图片 → 目录来源"]
+    API -->|正文与核选商品| VIEW["条件与任务标签 → 正文与理由 → 图片 → 目录来源"]
   end
 
   SFT --> SPLIT
@@ -106,7 +108,7 @@ flowchart TD
   COMPARE --> E
   E --> A["/v1/answer · 核选与回答"]
   A -->|新搜索无合格候选| EMPTY["说明没有可确认的商品"]
-  A -->|回答校验通过| VIEW["可折叠核对依据 → 正文与理由 → 图片 → 目录来源"]
+  A -->|回答校验通过| VIEW["条件与任务标签 → 正文与理由 → 图片 → 目录来源"]
   A -->|生成或校验仍失败| ERR
   VIEW --> LOG["保存对话、原始召回与实际引用"]
   EMPTY --> LOG
@@ -136,8 +138,9 @@ Ling-3.0-tiny 基座与已发布的 LoRA 使用相同的生成设置，在同一
 | 关键约束全对率 | 57.69% | 84.62% |
 | 改写后任务宏 F1 | 30.86% | 68.81% |
 | 正文格式通过率 | 98.72% | 99.36% |
-| 参考规划的 token 损失（越低越好） | 0.20694 | 0.10135 |
+| 参考规划 token 损失（越低越好） | 0.20694 | 0.10135 |
 
+**参考规划 token 损失**衡量模型给标准任务计划的概率。评测输入题目、对话上下文和参考 JSON，模型根据前面的正确 token 预测下一个 token，只统计作为目标的参考计划部分。指标把 156 道原问法的目标 token 负对数概率加总，再除以目标 token 总数（13,667）。损失从 0.20694 降到 0.10135，说明 LoRA 给标准规划序列分配了更高的概率。模型自由生成时识别任务和约束的表现，可查看表中的任务 F1 和关键约束全对率。
 
 [逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md)
 

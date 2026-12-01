@@ -212,20 +212,19 @@ test("workbench only presents prose received from Kaggle and logs a failed answe
   assert.equal(thread.events[1].generationMs,50);
 });
 
-test("answer renders collapsed checks before prose, images, and catalog details",()=>{
+test("answer shows check chips before prose, images, and catalog details",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
   const workflow = source.slice(source.indexOf("function answerLines("),source.indexOf("function renderBreadcrumbs("));
-  const element = (tag,className)=>({tag,className,children:[],dataset:{},setAttribute(){},
+  const element = (tag,className,text)=>({tag,className,text,children:[],dataset:{},setAttribute(){},
     append(...items){this.children.push(...items);}});
   const render = vm.runInNewContext(workflow+"\nrenderTurn",{node:element,productCard:()=>element("button"),
     productEvidence:()=>element("article")});
   const turn = render({mode:"remote",adapter:true,answer:{reply_paragraphs:["一段连贯的回答。"],conditions:["黑色"],
-    cards:[{images:["example"]}]}});
+    taskLabels:["核对颜色"],notes:["下单前请核对当前价格、库存及所选规格组合。"],cards:[{images:["example"]}]}});
   const body = turn.children[1].children[1];
-  assert.deepEqual(body.children.map(item=>item.className),["reply-label","answer-checks","reply-bubble","answer-grid","reply-meta"]);
-  assert.equal(body.children[1].tag,"details");
-  assert.equal(body.children[1].open,undefined);
-  assert.equal(body.children[1].children[0].tag,"summary");
+  assert.deepEqual(body.children.map(item=>item.className),["reply-label","chips answer-checks","reply-bubble","answer-grid","reply-meta"]);
+  assert.equal(body.children[1].tag,"div");
+  assert.deepEqual(body.children[1].children.map(item=>[item.tag,item.text]),[["span","黑色"],["span","核对颜色"]]);
   assert.equal(body.children[4].children[0].tag,"details");
 });
 

@@ -1,6 +1,6 @@
 # WebShop RAG 项目架构图
 
-Windows 问答台负责目录检索和展示。Kaggle 上的 Ling-3.0-tiny LoRA 负责理解问题、规划任务、核选商品与生成正文。下面按执行顺序展开连接、查询与回答，并给出正式训练和评测的复现入口。
+WebShop RAG 将目录检索增强生成与 Ling-3.0-tiny 的 QLoRA 微调结合。浏览器执行目录检索，Kaggle 上的模型负责理解问题、规划任务、核选商品与生成正文。Windows 问答台提供交互体验，以下流程涵盖问答以及训练与评测。
 
 [启动与连接](#启动与连接) · [问答执行](#问答执行) · [核选与回答](#核选与回答) · [训练、评测与推理](#训练评测与推理)
 
@@ -96,7 +96,7 @@ flowchart TD
   VALIDATE -->|通过| RETURN
   REGEN -->|仍不通过| ERROR["记录校验失败，页面提示重试"]
   VALIDATE -->|无重试时间| ERROR
-  RETURN --> SHOW["可折叠核对依据 → 正文与逐款理由 → 图片 → 目录来源"]
+  RETURN --> SHOW["条件与任务标签 → 正文与逐款理由 → 图片 → 目录来源"]
   EMPTY --> SHOWEMPTY["展示目录缺口说明"]
   SHOW --> HISTORY["按展示清单续问，日志保留召回顺序和实际引用"]
   SHOWEMPTY --> HISTORY

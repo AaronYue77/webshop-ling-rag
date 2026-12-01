@@ -11,14 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "kaggle/webshop-ling-inference.ipynb"
 FORMAL_ADAPTER = ROOT / "runs/webshop-run/adapter"
 FORMAL_WEIGHTS_SHA = "a12308ed323e764e3a14fb3437a9371e8d839394cfa27f134e9db65c2e86b8c9"
-ABOUT = """# WebShop Ling-3.0-tiny LoRA Inference
+ABOUT = """# WebShop RAG · Kaggle 推理
 
-[打开 GitHub 项目](https://github.com/AaronYue77/webshop-ling-rag) · [下载 Windows 问答台（ZIP）](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
+[GitHub 源码与评测](https://github.com/AaronYue77/webshop-ling-rag) · [下载项目源码 ZIP（含 Windows 问答台）](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
 
-下载并解压后，双击 `启动问答.cmd` 打开问答台。
-此 Notebook 在 Kaggle 上运行 Ling LoRA，负责理解问题、按目录证据核选商品并生成连贯的回答。请搭配同版本的 Windows 问答台。
+WebShop RAG 是基于 779 件 WebShop 商品的电商检索增强生成与模型微调项目。项目使用 4-bit QLoRA 微调 Ling-3.0-tiny 的任务规划能力，用结构化筛选与 BM25 检索目录证据。此 Notebook 启动 Kaggle GPU 推理服务，用于生成任务计划、按目录证据核选商品并回答问题。
 
-问答台会在正式回答中展示逐款推荐理由，可点三角按钮查看查找与核对依据。目录引句由同一款商品的来源字段核验或提取。按上一轮序号追问时，Ling 依据所指商品的目录字段直接回答。价格比较使用同一口径的美元目录快照价。
+下载并解压源码后，双击 `启动问答.cmd` 打开 Windows 问答台。问答台直接展示筛选条件和核对任务标签，并支持按上一轮的商品序号追问。价格比较使用同一口径的美元目录快照价。
 
 1. 点 **Copy & Edit** 打开自己的副本。
 2. 在 **Settings** 启用 **Internet**，将 **Accelerator** 设为 GPU，随后点 **Run All**。

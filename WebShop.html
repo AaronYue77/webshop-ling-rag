@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-X0v1VmhlEwQvEoIc9CLl8himLcTiQTYY5UiGYsfqNZU=' 'sha256-tWjV+oVTfEbZOYwIYXLdYUWtygSTOsNfoRUNBQEPzCs='; style-src 'sha256-uRZjohsZbB8UuIy307stuA1Oyt2sJUVp47SXlo3RII0='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-AkJFqb+FAvbdrbsQjmTNeH9mVYXS+4Evkct7Y7jgZ5k=' 'sha256-mOOSXp+Zkwmqr1eAY3T2YNdsdXVSFraZG6C6dRtq9x0='; style-src 'sha256-tkbVVTaR9SUUqXvdFIYvxgrg3GmN1IMsMukmvqSTLIU='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
   <title>WebShop 商品档案 · 问答台</title>
   <style>:root {
   color-scheme: light;
@@ -129,7 +129,7 @@ body.resizing-tools { user-select: none; cursor: col-resize; }
 .compose-actions { justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
 kbd { font: inherit; color: #414141; background: #efefef; padding: 1px 4px; border-radius: 4px; }
 .divider { padding: 0 3px; }
-#feedback { color: var(--muted); font-size: 12px; margin-top: 7px; line-height: 1.45; }
+#feedback:not(:empty) { color: var(--muted); font-size: 12px; margin-top: 7px; line-height: 1.45; }
 .messages { width: min(100%, 1040px); margin-inline: auto; padding: clamp(12px, 2.1vw, 24px); background: var(--paper); border: 1px solid #e3e3e3; border-radius: 18px; }
 .turn { display: grid; gap: 19px; margin: 0 0 26px; }
 .turn:last-child { margin-bottom: 0; }
@@ -143,13 +143,11 @@ kbd { font: inherit; color: #414141; background: #efefef; padding: 1px 4px; bord
 .reply-bubble { border: 1px solid #e1e1e1; border-radius: 5px 14px 14px 14px; background: var(--paper); padding: 11px 14px; overflow-wrap: anywhere; }
 .reply-bubble p { font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
 .reply-bubble p + p { margin-top: 7px; }
-.answer-checks { margin: 0 0 9px; color: var(--muted); }
-.answer-checks > summary { width: fit-content; cursor: pointer; font-size: 13px; font-weight: 650; }
-.answer-checks > .gaps { margin-top: 5px; }
 .assistant-content > .button { margin-top: 8px; }
 .reply-meta { margin-top: 9px; }
 .reply-summary { font-size: 14px; line-height: 1.55; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.answer-checks { margin-bottom: 9px; color: var(--muted); }
 .chip { font-size: 12px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; }
 .condition { background: var(--soft); }
 .reason, .gaps { font-size: 13px; line-height: 1.6; }
@@ -271,7 +269,7 @@ dialog .small { font-size: 12px; margin: 9px 0; }
             <button id="send" class="button primary" type="submit" disabled>发送 <span aria-hidden="true">↑</span></button>
           </div>
         </form>
-        <p id="feedback" role="status">目录仅提供历史快照。实时价格、库存和可购买情况需要另行核对。</p>
+        <p id="feedback" role="status"></p>
       </div>
     </div>
   </main>
@@ -888,7 +886,6 @@ dialog .small { font-size: 12px; margin: 9px 0; }
       plan.compatibility_target].filter(Boolean);
     const summary = cards.length ? plan.action === "search" ? "找到 "+total+" 件目录候选"+(cards.length < total ? "，显示 "+cards.length+" 件":"")+"。" :
       "已核对清单中的 "+cards.length+" 件商品。" : "目前没有可展示的匹配商品。";
-    if (cards.length && plan.tasks.includes("recommend") && !plan.tasks.includes("inventory")) notes.push("下单前请核对当前价格、库存及所选规格组合。");
     return {plan,summary,notes,cards,conditions,taskLabels:plan.tasks.map(t=>taskLabels[t]),matched:total,retrievalMs,recalledPages,
       state:{resultIds,active,lastQuestion:plan.action === "search" && cards.length ? question : state.lastQuestion || ""}};
   }
@@ -1051,7 +1048,6 @@ const $ = id => document.getElementById(id);
 const {products, meta} = ShopCatalog;
 const idx = ShopRag.index(products);
 const storageKey = "webshop-rag-779-v1";
-const defaultFeedback = $("feedback").textContent;
 const categories = Object.keys(meta.byCategory);
 const coverIds = {beauty:"B07B6DVG41", garden:"B06Y3VLDFB"};
 const catalogGroups = new Map(categories.map(key => [key, products.filter(p => p.category === key)]));
@@ -1115,9 +1111,9 @@ function button(text, handler, className = "button") {
   el.addEventListener("click",handler);
   return el;
 }
-function feedback(message = defaultFeedback) {
-  $("feedback").textContent = !frontNonce && storageFailed && message === defaultFeedback ?
-    "浏览器存储不可用或已满。关闭前可从对话记录导出 TXT。" : message;
+function feedback() {
+  $("feedback").textContent = !frontNonce && storageFailed ?
+    "浏览器存储不可用或已满。关闭前可从对话记录导出 TXT。" : "";
 }
 function historySnapshot(active = thread.id) {
   return {schema:2,active,threads:[...threads.values()].filter(item=>item.events.length),deleted:[...deletedThreads]};
@@ -1467,24 +1463,16 @@ function renderTurn(event) {
   const out = event.answer;
   const cards = out?.cards ?? [];
   if (out) {
-    const checks = node("details","answer-checks");
-    checks.append(node("summary",null,"查找与核对依据"));
-    const conditions = out.plan && out.plan.action !== "search" ? [] : out.conditions ?? [];
+    const followUp = out.plan && out.plan.action !== "search";
+    const conditions = followUp ? cards.map(card=>"第 " + card.position + " 款") : out.conditions ?? [];
     if (conditions.length || out.taskLabels?.length) {
-      const chips = node("div","chips");
+      const chips = node("div","chips answer-checks");
+      chips.setAttribute("role","group");
+      chips.setAttribute("aria-label","查找与核对依据");
       for (const item of conditions) chips.append(node("span","chip condition",item));
       for (const item of out.taskLabels ?? []) chips.append(node("span","chip",item));
-      checks.append(chips);
+      content.append(chips);
     }
-    if (cards.length && out.plan && out.plan.action !== "search") {
-      const positions = cards.map(card=>"第 " + card.position + " 款");
-      checks.append(node("p","gaps","沿用前一份清单的序号，核对" + positions.join("、") + "。"));
-    }
-    for (const note of out.notes ?? []) {
-      if (out.plan?.tasks?.includes("price_history") && note === ShopRag.priceHistoryNote) continue;
-      checks.append(node("p","gaps",note));
-    }
-    if (checks.children.length > 1) content.append(checks);
   }
   const bubble = node("div","reply-bubble");
   content.append(bubble);
