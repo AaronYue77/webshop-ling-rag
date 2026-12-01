@@ -271,8 +271,8 @@ test("model reasons appear in the reply, with catalog options on the image cards
       modelReason:"目录列出8.5码，预算内快照价$15.99满足要求。",
       facts:[...sneaker.facts,["推荐依据原文","8.5"]]}]}});
     const sizeOnlyBubble = sizeOnlyTurn.children[1].children[1].children.find(item=>item.className==="reply-bubble");
-    assert.match(sizeOnlyBubble.children[0].children[1].text,/推荐理由 · 适合日常步行.*鞋面为网布/);
-    assert.doesNotMatch(sizeOnlyBubble.children[0].children[1].text,/满足要求/);
+    assert.match(sizeOnlyBubble.children[0].children[1].text,/适合日常步行.*鞋面为网布/);
+    assert.doesNotMatch(sizeOnlyBubble.children[0].children[1].text,/推荐理由 ·|满足要求/);
   }
 });
 

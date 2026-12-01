@@ -391,7 +391,7 @@ function answerLines(out, question, tasks = scopedAnswerTasks(out,question) ?? o
       if (recommendations || (showOptions && tasks.includes("price"))) {
         info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
       }
-      if (recommendations && !compatibility) info.push("推荐理由 · " + ShopRag.recommendationReason(card));
+      if (recommendations && !compatibility) info.push(ShopRag.recommendationReason(card));
       if (showCompatibility) {
         const target = out.plan.compatibility_target;
         if (facts.has("兼容线索")) info.push("目录的兼容说明明确列出 " + target + "。");

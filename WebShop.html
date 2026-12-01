@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-n0Uvj803XdH99Guuw7BbKuQjBpVN6W5Bkik/9l6XOSA=' 'sha256-DqHwT8kE46vlbnOBciu+fSfA+dokqNLqhWi057zZp0E='; style-src 'sha256-tkbVVTaR9SUUqXvdFIYvxgrg3GmN1IMsMukmvqSTLIU='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-n0Uvj803XdH99Guuw7BbKuQjBpVN6W5Bkik/9l6XOSA=' 'sha256-V3BEDOp/5hwVOIlqG3s46KPsWuBeOp8hcsy5G7Kx+6s='; style-src 'sha256-tkbVVTaR9SUUqXvdFIYvxgrg3GmN1IMsMukmvqSTLIU='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
   <title>WebShop 商品档案 · 问答台</title>
   <style>:root {
   color-scheme: light;
@@ -1454,7 +1454,7 @@ function answerLines(out, question, tasks = scopedAnswerTasks(out,question) ?? o
       if (recommendations || (showOptions && tasks.includes("price"))) {
         info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
       }
-      if (recommendations && !compatibility) info.push("推荐理由 · " + ShopRag.recommendationReason(card));
+      if (recommendations && !compatibility) info.push(ShopRag.recommendationReason(card));
       if (showCompatibility) {
         const target = out.plan.compatibility_target;
         if (facts.has("兼容线索")) info.push("目录的兼容说明明确列出 " + target + "。");
