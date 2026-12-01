@@ -81,10 +81,10 @@
     ]);
     const tasks = [];
     const has = (key,re) => { if (re.test(q)) tasks.push(key); };
-    has("image",/图[片像]|配图|看看图|照片|附图|pictures?|photos?|images?/i);
+    has("image",/图[片像]|配图|看看图|照片|附图|长什么样|pictures?|photos?|images?/i);
     has("price_history",/历史.{0,3}(?:价|售价)|价格[走势趋变]|过去.*(?:价|钱)|涨价|降价|historical|price history|price trend/i);
     has("current_price",/现价|(?:现在|当前|实时|今日|今天|实际到手).{0,14}(?:价|多少钱)|current price|today.s price|live price/i);
-    has("price",/价格|目录价|价位|售价|花费|多少钱|便宜|price|cost|cheaper/i);
+    has("price",/价格|目录价|快照价|价位|售价|花费|多少钱|卖多少|便宜|price|cost|cheaper/i);
     if (priceComparison.test(q) && !tasks.includes("price")) tasks.push("price");
     has("size",/尺码|几码|\d\s*码|\bsizes?\b|\b(?:US|UK|EU)\s*\d/i);
     has("color",/颜色|色号|配色|colou?rs?/i);
@@ -214,7 +214,7 @@
     const positive = matches.find(x=>/\b(?:compatib|support|designed for|fits|works with)\w*/i.test(x) && !/\b(?:may|might|not|without|except)\b/i.test(x));
     return {status:positive ? "supported" : "unconfirmed",evidence:positive || null};
   }
-  function catalogReason(card) {
+  function catalogReason(card, featuresOnly = false) {
     const facts = new Map(card.facts ?? []);
     if (facts.has("兼容线索") && card.compatibilityTarget) return "目录兼容列表明确列出 " + card.compatibilityTarget + "。";
     const path = (card.trail || "").split("›").at(-1)?.trim();
@@ -222,8 +222,19 @@
     const material = facts.get("材质");
     const parts = [use && "适合" + use, material && "目录标注" + materialText(material)].filter(Boolean);
     if (parts.length) return parts.join("，") + "。";
+    if (featuresOnly) return null;
     if (path) return "目录将此商品归为「" + path + "」。";
     return "目录未提供足够的功能或用途信息。";
+  }
+  function recommendationReason(card) {
+    const reason = card.modelReason?.trim();
+    const promotional = /100\s*%\s*(?:有效|清洁|杀|effective)|保证(?:有效|去除|消除)|\bguaranteed results\b/i;
+    if (!reason || promotional.test(reason)) return catalogReason(card);
+    const facts = new Map(card.facts ?? []);
+    const quote = word(facts.get("推荐依据原文"));
+    const options = [facts.get("颜色选项"),facts.get("尺码选项")].flatMap(value=>(value ?? "").split("、"));
+    const confirmsOnlyAnOption = quote && [...options,money(card.price)].some(value=>word(value) === quote);
+    return (confirmsOnlyAnOption && catalogReason(card,true)) || reason;
   }
   function optionCombination(p, plan, size) {
     if (!plan.color || !plan.size || !plan.tasks.includes("color") || !plan.tasks.includes("size")) return null;
@@ -401,7 +412,8 @@
     const matchedEvidence = matchedTerms.map(([term,source])=>({term,field:source.field,excerpt:String(source.excerpt).slice(0,250)}));
     return {id:p.id,position,name:p.name,category:p.category,trail:p.trail,brand:p.brand,price:p.price,listPrice:p.listPrice,matchedEvidence,
       combination,compatibilityTarget:plan.compatibility_target,
-      images:has("image") || plan.action === "search" ? p.images : [],facts,gaps,reason,link:"https://www.amazon.com/dp/"+p.id};
+      images:has("image") || plan.action === "search" || (plan.action === "detail" && (has("color") || has("size"))) ?
+        p.images : [],facts,gaps,reason,link:"https://www.amazon.com/dp/"+p.id};
   }
   function compare(cards) {
     const prices = cards.filter(c=>c.price !== null).sort((a,b)=>a.price-b.price);
@@ -427,6 +439,11 @@
     const plan = remote ? mergePlan(local,remote) : local;
     if (foreignCurrency) { plan.max_price = null; plan.min_price = null; }
     return execute(idx,question,state,plan,foreignCurrency);
+  }
+  function scopedOptionTasks(plan, requestedTasks) {
+    if (plan.action !== "detail" || !requestedTasks.some(task=>task === "color" || task === "size")) return null;
+    const searchTasks = ["image","price","price_history","recommend","color","size"];
+    return unique([...(plan.tasks ?? []).filter(task=>!searchTasks.includes(task) || requestedTasks.includes(task)),...requestedTasks]);
   }
   function runModel(idx,question,state,remote) {
     const plan = validatedPlan(remote);
@@ -470,6 +487,7 @@
       plan.max_price = null;
       plan.min_price = null;
     }
+    plan.tasks = scopedOptionTasks(plan,request.tasks) ?? plan.tasks;
     const result = execute(idx,question,state,plan,false,true);
     if (plan.action === "search" && !result.cards.length && plan.compatibility_target) {
       const accessory = requestedAccessory.find(([pattern])=>pattern.test(question))?.[1];
@@ -681,6 +699,6 @@
       generation_ms:generationMs ?? null, model_and_config_version:version ?? null, ...meta
     };
   }
-  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,verifiedPriceComparison,
+  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,recommendationReason,scopedOptionTasks,verifiedPriceComparison,
     localConfigVersion:"webshop-local-v2"};
 });

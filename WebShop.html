@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-AkJFqb+FAvbdrbsQjmTNeH9mVYXS+4Evkct7Y7jgZ5k=' 'sha256-mOOSXp+Zkwmqr1eAY3T2YNdsdXVSFraZG6C6dRtq9x0='; style-src 'sha256-tkbVVTaR9SUUqXvdFIYvxgrg3GmN1IMsMukmvqSTLIU='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UPpIRQyNltDE1YXfbER34n51KBZTwLjHDDpS6oKkcUw=' 'sha256-R1ISEWn2R2K1yPON/MUvyP25B1IBhsZ2u189B0hUZ2I=' 'sha256-n0Uvj803XdH99Guuw7BbKuQjBpVN6W5Bkik/9l6XOSA=' 'sha256-DqHwT8kE46vlbnOBciu+fSfA+dokqNLqhWi057zZp0E='; style-src 'sha256-tkbVVTaR9SUUqXvdFIYvxgrg3GmN1IMsMukmvqSTLIU='; img-src 'self' file: data: https://m.media-amazon.com https://*.ssl-images-amazon.com https://images.amazon.com; connect-src https://*.jupyter-proxy.kaggle.net wss://*.jupyter-proxy.kaggle.net; base-uri 'none'; form-action 'none'">
   <title>WebShop 商品档案 · 问答台</title>
   <style>:root {
   color-scheme: light;
@@ -439,10 +439,10 @@ dialog .small { font-size: 12px; margin: 9px 0; }
     ]);
     const tasks = [];
     const has = (key,re) => { if (re.test(q)) tasks.push(key); };
-    has("image",/图[片像]|配图|看看图|照片|附图|pictures?|photos?|images?/i);
+    has("image",/图[片像]|配图|看看图|照片|附图|长什么样|pictures?|photos?|images?/i);
     has("price_history",/历史.{0,3}(?:价|售价)|价格[走势趋变]|过去.*(?:价|钱)|涨价|降价|historical|price history|price trend/i);
     has("current_price",/现价|(?:现在|当前|实时|今日|今天|实际到手).{0,14}(?:价|多少钱)|current price|today.s price|live price/i);
-    has("price",/价格|目录价|价位|售价|花费|多少钱|便宜|price|cost|cheaper/i);
+    has("price",/价格|目录价|快照价|价位|售价|花费|多少钱|卖多少|便宜|price|cost|cheaper/i);
     if (priceComparison.test(q) && !tasks.includes("price")) tasks.push("price");
     has("size",/尺码|几码|\d\s*码|\bsizes?\b|\b(?:US|UK|EU)\s*\d/i);
     has("color",/颜色|色号|配色|colou?rs?/i);
@@ -572,7 +572,7 @@ dialog .small { font-size: 12px; margin: 9px 0; }
     const positive = matches.find(x=>/\b(?:compatib|support|designed for|fits|works with)\w*/i.test(x) && !/\b(?:may|might|not|without|except)\b/i.test(x));
     return {status:positive ? "supported" : "unconfirmed",evidence:positive || null};
   }
-  function catalogReason(card) {
+  function catalogReason(card, featuresOnly = false) {
     const facts = new Map(card.facts ?? []);
     if (facts.has("兼容线索") && card.compatibilityTarget) return "目录兼容列表明确列出 " + card.compatibilityTarget + "。";
     const path = (card.trail || "").split("›").at(-1)?.trim();
@@ -580,8 +580,19 @@ dialog .small { font-size: 12px; margin: 9px 0; }
     const material = facts.get("材质");
     const parts = [use && "适合" + use, material && "目录标注" + materialText(material)].filter(Boolean);
     if (parts.length) return parts.join("，") + "。";
+    if (featuresOnly) return null;
     if (path) return "目录将此商品归为「" + path + "」。";
     return "目录未提供足够的功能或用途信息。";
+  }
+  function recommendationReason(card) {
+    const reason = card.modelReason?.trim();
+    const promotional = /100\s*%\s*(?:有效|清洁|杀|effective)|保证(?:有效|去除|消除)|\bguaranteed results\b/i;
+    if (!reason || promotional.test(reason)) return catalogReason(card);
+    const facts = new Map(card.facts ?? []);
+    const quote = word(facts.get("推荐依据原文"));
+    const options = [facts.get("颜色选项"),facts.get("尺码选项")].flatMap(value=>(value ?? "").split("、"));
+    const confirmsOnlyAnOption = quote && [...options,money(card.price)].some(value=>word(value) === quote);
+    return (confirmsOnlyAnOption && catalogReason(card,true)) || reason;
   }
   function optionCombination(p, plan, size) {
     if (!plan.color || !plan.size || !plan.tasks.includes("color") || !plan.tasks.includes("size")) return null;
@@ -759,7 +770,8 @@ dialog .small { font-size: 12px; margin: 9px 0; }
     const matchedEvidence = matchedTerms.map(([term,source])=>({term,field:source.field,excerpt:String(source.excerpt).slice(0,250)}));
     return {id:p.id,position,name:p.name,category:p.category,trail:p.trail,brand:p.brand,price:p.price,listPrice:p.listPrice,matchedEvidence,
       combination,compatibilityTarget:plan.compatibility_target,
-      images:has("image") || plan.action === "search" ? p.images : [],facts,gaps,reason,link:"https://www.amazon.com/dp/"+p.id};
+      images:has("image") || plan.action === "search" || (plan.action === "detail" && (has("color") || has("size"))) ?
+        p.images : [],facts,gaps,reason,link:"https://www.amazon.com/dp/"+p.id};
   }
   function compare(cards) {
     const prices = cards.filter(c=>c.price !== null).sort((a,b)=>a.price-b.price);
@@ -785,6 +797,11 @@ dialog .small { font-size: 12px; margin: 9px 0; }
     const plan = remote ? mergePlan(local,remote) : local;
     if (foreignCurrency) { plan.max_price = null; plan.min_price = null; }
     return execute(idx,question,state,plan,foreignCurrency);
+  }
+  function scopedOptionTasks(plan, requestedTasks) {
+    if (plan.action !== "detail" || !requestedTasks.some(task=>task === "color" || task === "size")) return null;
+    const searchTasks = ["image","price","price_history","recommend","color","size"];
+    return unique([...(plan.tasks ?? []).filter(task=>!searchTasks.includes(task) || requestedTasks.includes(task)),...requestedTasks]);
   }
   function runModel(idx,question,state,remote) {
     const plan = validatedPlan(remote);
@@ -828,6 +845,7 @@ dialog .small { font-size: 12px; margin: 9px 0; }
       plan.max_price = null;
       plan.min_price = null;
     }
+    plan.tasks = scopedOptionTasks(plan,request.tasks) ?? plan.tasks;
     const result = execute(idx,question,state,plan,false,true);
     if (plan.action === "search" && !result.cards.length && plan.compatibility_target) {
       const accessory = requestedAccessory.find(([pattern])=>pattern.test(question))?.[1];
@@ -1039,7 +1057,7 @@ dialog .small { font-size: 12px; margin: 9px 0; }
       generation_ms:generationMs ?? null, model_and_config_version:version ?? null, ...meta
     };
   }
-  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,verifiedPriceComparison,
+  return {index,rank,run,runModel,execute,questionRecord,replyParagraphs,localPlan,makePlan,mergePlan,taskLabels,labels,money,sizeEvidence,compatibility,colorOptions,sizeOptions,priceHistoryNote,catalogReason,recommendationReason,scopedOptionTasks,verifiedPriceComparison,
     localConfigVersion:"webshop-local-v2"};
 });
 </script>
@@ -1402,9 +1420,12 @@ function productEvidence(card) {
   if (card.gaps?.length) body.append(node("p","gaps",card.gaps.join(" ")));
   return body;
 }
-function answerLines(out, question) {
+function scopedAnswerTasks(out, question) {
+  if (out?.plan?.action !== "detail") return null;
+  return ShopRag.scopedOptionTasks(out.plan,ShopRag.localPlan(question).plan.tasks);
+}
+function answerLines(out, question, tasks = scopedAnswerTasks(out,question) ?? out.plan?.tasks ?? []) {
   const cards = out.cards ?? [];
-  const tasks = out.plan?.tasks ?? [];
   const history = tasks.includes("price_history");
   const recommendations = out.plan?.action === "search" && tasks.includes("recommend") && cards.length > 0;
   const combination = cards.some(card=>card.combination);
@@ -1412,33 +1433,40 @@ function answerLines(out, question) {
   const compatibility = cards.length > 0 && tasks.includes("compatibility") && out.plan?.compatibility_target;
   const snapshot = out.plan ? ShopRag.verifiedPriceComparison(out,question) : null;
   const shownTasks = new Set(["compare",...(snapshot ? ["price"] : []),...(compatibility ? ["compatibility"] : []),
-    ...(checksOptions ? ["color","size"] : [])]);
+    ...(checksOptions ? ["color","size","image","price","price_history"] : [])]);
   const verifiedOnly = (snapshot || compatibility || checksOptions) && tasks.every(task=>shownTasks.has(task));
+  const showOptions = checksOptions && verifiedOnly;
+  const showCombination = combination && (!checksOptions || showOptions);
+  const showCompatibility = compatibility && (!checksOptions || showOptions);
+  const showOptionValues = recommendations || showOptions || (!checksOptions && (showCompatibility || showCombination));
   if (out.noMatch) return [{text:out.noMatch}];
-  if (out.plan?.action === "detail" && !cards.length && out.notes?.length) return out.notes.map(text=>({text}));
+  if (out.plan?.action === "detail" && !cards.length && out.notes?.length) {
+    return out.notes.filter(text=>history || text !== ShopRag.priceHistoryNote).map(text=>({text}));
+  }
   const lines = (recommendations || verifiedOnly ? [] : out.reply_paragraphs ?? []).map(text=>({text}));
   if (snapshot) lines.unshift({text:snapshot});
-  if (recommendations || checksOptions || compatibility || combination) {
+  if (recommendations || showOptions || showCompatibility || showCombination) {
     for (const card of cards) {
       const facts = new Map(card.facts ?? []);
       const title = card.name?.split(/[,，]/)[0].trim() || card.name || card.id || "";
       const name = title.length > 68 ? title.slice(0,65).replace(/\s+\S*$/,"") + "…" : title;
       const info = [];
-      if (recommendations) {
+      if (recommendations || (showOptions && tasks.includes("price"))) {
         info.push(card.price == null ? "目录未标价。" : "目录快照价 " + ShopRag.money(card.price) + "。");
-        const promotional = /100\s*%\s*(?:有效|清洁|杀|effective)|保证(?:有效|去除|消除)|\bguaranteed results\b/i.test(card.modelReason || "");
-        if (!compatibility) info.push((!promotional && card.modelReason) || ShopRag.catalogReason(card));
       }
-      if (compatibility) {
+      if (recommendations && !compatibility) info.push("推荐理由 · " + ShopRag.recommendationReason(card));
+      if (showCompatibility) {
         const target = out.plan.compatibility_target;
         if (facts.has("兼容线索")) info.push("目录的兼容说明明确列出 " + target + "。");
         else if (facts.has("不兼容线索")) info.push("目录明确标注与 " + target + " 不兼容。");
         else info.push("目录资料不足，无法确认与 " + target + " 兼容。");
       }
-      if (tasks.includes("color")) info.push("颜色" + (facts.has("颜色选项") ? "有 " + facts.get("颜色选项") : "选项未记录") + "。");
-      if (tasks.includes("size")) info.push("可选尺码" + (facts.has("尺码选项") ? "有 " + facts.get("尺码选项") : "未记录") + "。");
-      if (card.combination) info.push(card.combination.text);
-      lines.push({label:"第 " + card.position + " 款" + (name ? " · " + name + "。" : "。"),text:info.join(" ")});
+      if (showOptionValues) {
+        if (tasks.includes("color")) info.push("颜色" + (facts.has("颜色选项") ? "有 " + facts.get("颜色选项") : "选项未记录") + "。");
+        if (tasks.includes("size")) info.push("可选尺码" + (facts.has("尺码选项") ? "有 " + facts.get("尺码选项") : "未记录") + "。");
+      }
+      if (showCombination && card.combination) info.push(card.combination.text);
+      if (info.length) lines.push({label:"第 " + card.position + " 款" + (name ? " · " + name + "。" : "。"),text:info.join(" ")});
     }
   }
   if (history && !lines.some(({text})=>/没有.{0,15}(历史价|价格历史)|缺少.{0,15}(历史价|价格走势)|无法.{0,15}(历史价|价格趋势)|(?:no|without|cannot establish).{0,26}price history/i.test(text))) {
@@ -1462,15 +1490,18 @@ function renderTurn(event) {
   content.append(node("p","reply-label",model));
   const out = event.answer;
   const cards = out?.cards ?? [];
+  const scopedOptions = scopedAnswerTasks(out,event.question);
+  const tasks = scopedOptions ?? out?.plan?.tasks ?? [];
   if (out) {
     const followUp = out.plan && out.plan.action !== "search";
     const conditions = followUp ? cards.map(card=>"第 " + card.position + " 款") : out.conditions ?? [];
-    if (conditions.length || out.taskLabels?.length) {
+    const taskLabels = scopedOptions ? tasks.map(task=>ShopRag.taskLabels[task]).filter(Boolean) : out.taskLabels ?? [];
+    if (conditions.length || taskLabels.length) {
       const chips = node("div","chips answer-checks");
       chips.setAttribute("role","group");
       chips.setAttribute("aria-label","查找与核对依据");
       for (const item of conditions) chips.append(node("span","chip condition",item));
-      for (const item of out.taskLabels ?? []) chips.append(node("span","chip",item));
+      for (const item of taskLabels) chips.append(node("span","chip",item));
       content.append(chips);
     }
   }
@@ -1486,14 +1517,15 @@ function renderTurn(event) {
       ask(event.question);
     }));
   } else {
-    const tasks = out.plan?.tasks ?? [];
-    for (const {label,text,gap} of answerLines(out,event.question)) {
+    for (const {label,text,gap} of answerLines(out,event.question,tasks)) {
       const paragraph = node("p",gap ? "gaps" : null,label ? undefined : text);
       if (label) paragraph.append(node("strong",null,label),node("span",null,text));
       bubble.append(paragraph);
     }
     if (!bubble.children.length) bubble.append(node("p",null,"此历史记录只保存了目录依据。"));
-    const withPictures = cards.filter(card=>card.images?.length || out.plan?.action === "search");
+    const optionDetails = out.plan?.action === "detail" && (tasks.includes("color") || tasks.includes("size"));
+    const pictureCards = optionDetails ? cards.map(card=>card.images?.length ? card : {...card,images:idx.byId.get(card.id)?.images}) : cards;
+    const withPictures = pictureCards.filter(card=>card.images?.length || out.plan?.action === "search");
     if (withPictures.length) {
       const list = node("div","answer-grid");
       for (const card of withPictures) list.append(productCard(card,tasks));
@@ -1811,7 +1843,7 @@ async function ask(text) {
   const owner = thread;
   const config = settings;
   const event = {type:"question",time:new Date().toISOString(),session:owner.id,question,mode:"remote",
-    questionId:newId(),adapter:true,version:config.version,workbenchBuild:"2026-11-29.2",pending:true};
+    questionId:newId(),adapter:true,version:config.version,workbenchBuild:"2026-12-01.1",pending:true};
   processing = event.questionId;
   pending = null;
   owner.events.push(event);

@@ -214,7 +214,7 @@ test("workbench only presents prose received from Kaggle and logs a failed answe
 
 test("answer shows check chips before prose, images, and catalog details",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
-  const workflow = source.slice(source.indexOf("function answerLines("),source.indexOf("function renderBreadcrumbs("));
+  const workflow = source.slice(source.indexOf("function scopedAnswerTasks("),source.indexOf("function renderBreadcrumbs("));
   const element = (tag,className,text)=>({tag,className,text,children:[],dataset:{},setAttribute(){},
     append(...items){this.children.push(...items);}});
   const render = vm.runInNewContext(workflow+"\nrenderTurn",{node:element,productCard:()=>element("button"),
@@ -231,7 +231,7 @@ test("answer shows check chips before prose, images, and catalog details",()=>{
 test("model reasons appear in the reply, with catalog options on the image cards",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
   const cardSource = source.slice(source.indexOf("function productCard("),source.indexOf("function productEvidence("));
-  const turnSource = source.slice(source.indexOf("function answerLines("),source.indexOf("function renderBreadcrumbs("));
+  const turnSource = source.slice(source.indexOf("function scopedAnswerTasks("),source.indexOf("function renderBreadcrumbs("));
   const node = (tag,className,text)=>({tag,className,text,children:[],dataset:{},classList:{add(){}},setAttribute(){},
     append(...items){this.children.push(...items);},querySelector(){return this.children[0];}});
   const tile = (_label,_price,image)=>{
@@ -267,7 +267,61 @@ test("model reasons appear in the reply, with catalog options on the image cards
       cards:[{...sneaker,modelReason:null,facts:[...sneaker.facts,["推荐依据原文",verifiedQuote]]}]}});
     const evidenceBubble = evidenceTurn.children[1].children[1].children.find(item=>item.className==="reply-bubble");
     assert.match(evidenceBubble.children[0].children[1].text,/日常步行.*鞋面为网布/);
+    const sizeOnlyTurn = render({mode:"remote",adapter:true,answer:{...found,cards:[{...sneaker,
+      modelReason:"目录列出8.5码，预算内快照价$15.99满足要求。",
+      facts:[...sneaker.facts,["推荐依据原文","8.5"]]}]}});
+    const sizeOnlyBubble = sizeOnlyTurn.children[1].children[1].children.find(item=>item.className==="reply-bubble");
+    assert.match(sizeOnlyBubble.children[0].children[1].text,/推荐理由 · 适合日常步行.*鞋面为网布/);
+    assert.doesNotMatch(sizeOnlyBubble.children[0].children[1].text,/满足要求/);
   }
+});
+
+test("option follow-ups show one answer and a catalog image with only current tasks",()=>{
+  const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
+  const workflow = source.slice(source.indexOf("function scopedAnswerTasks("),source.indexOf("function renderBreadcrumbs("));
+  const node = (tag,className,text)=>({tag,className,text,children:[],dataset:{},setAttribute(){},
+    append(...items){this.children.push(...items);}});
+  const render = vm.runInNewContext(workflow+"\nrenderTurn",{node,idx,ShopRag:rag,
+    productCard:card=>node("button",null,card.images[0]),productEvidence:()=>node("article")});
+  const question = "第二款有哪些颜色和可选尺码？目录能确认黑色和 8.5 码这个组合吗？";
+  const state = {resultIds:["B09S3TWKSC","B09RPRRNVP","B09QL82H1L","B09QKJHF4Q"]};
+  const rawPlan = rag.makePlan({action:"detail",refs:[2],color:"black",
+    tasks:["color","size","price","price_history","image","recommend"]});
+  const current = rag.runModel(idx,question,state,rawPlan);
+  assert.deepEqual(current.plan.tasks,["color","size"]);
+  assert.deepEqual(current.notes,[]);
+  assert.ok(current.cards[0].images.length);
+  assert.deepEqual(current.state.resultIds,state.resultIds);
+  const colors = rag.runModel(idx,"第二款有哪些颜色？",state,rawPlan);
+  assert.deepEqual(colors.plan.tasks,["color"]);
+
+  const savedBeforeFix = {...current,plan:rawPlan,notes:[rag.priceHistoryNote],
+    taskLabels:rawPlan.tasks.map(task=>rag.taskLabels[task]),cards:current.cards.map(card=>({...card,images:[]})),
+    reply_paragraphs:["模型已经列出颜色和尺码，并说明组合无法确认。"]};
+  for (const answer of [current,savedBeforeFix]) {
+    const parts = render({question,answer,mode:"remote",adapter:true}).children[1].children[1].children;
+    const chips = parts.find(item=>item.className==="chips answer-checks");
+    assert.deepEqual(chips.children.map(item=>item.text),["第 2 款","核对颜色","核对尺码"]);
+    const bubble = parts.find(item=>item.className==="reply-bubble");
+    assert.equal(bubble.children.length,1);
+    assert.match(bubble.children[0].children[1].text,/Black、Grey、Red.*8\.5.*无法确认「Black \/ 8\.5」/);
+    assert.equal(parts.find(item=>item.className==="answer-grid").children[0].text,current.cards[0].images[0]);
+  }
+
+  const mixedQuestion = question + " 顺便说说鞋面材质。";
+  const mixed = rag.runModel(idx,mixedQuestion,state,rawPlan);
+  assert.deepEqual(mixed.plan.tasks,["color","size","material"]);
+  mixed.reply_paragraphs = ["有 Black、Grey、Red，尺码包括 8.5。组合无法确认，目录标注鞋面为网布。"];
+  const mixedParts = render({question:mixedQuestion,answer:mixed,mode:"remote",adapter:true}).children[1].children[1].children;
+  assert.deepEqual(mixedParts.find(item=>item.className==="reply-bubble").children.map(item=>item.text),mixed.reply_paragraphs);
+  const priceQuestion = question + " 再给我看图片和目录快照价，有历史价格吗？";
+  const price = rag.runModel(idx,priceQuestion,state,rawPlan);
+  assert.deepEqual(price.plan.tasks,["color","size","price","price_history","image"]);
+  const priceParts = render({question:priceQuestion,answer:price,mode:"remote",adapter:true}).children[1].children[1].children;
+  const priceBody = priceParts.find(item=>item.className==="reply-bubble").children;
+  assert.equal(priceBody.length,2);
+  assert.match(priceBody[0].children[1].text,/目录快照价 \$15\.99.*Black、Grey、Red/);
+  assert.equal(priceBody[1].text,rag.priceHistoryNote);
 });
 
 test("replay changes a product type without reusing the preceding product",()=>{
@@ -355,7 +409,7 @@ test("a no-match search clears the reference list once Kaggle accepts the result
 
 test("answer text confirms only the exact recorded fit and avoids repeating catalog guarantees",()=>{
   const source = fs.readFileSync(path.join(__dirname,"../web/app.js"),"utf8");
-  const answerLines = vm.runInNewContext(source.slice(source.indexOf("function answerLines("),source.indexOf("function renderTurn("))+
+  const answerLines = vm.runInNewContext(source.slice(source.indexOf("function scopedAnswerTasks("),source.indexOf("function renderTurn("))+
     "\nanswerLines",{ShopRag:rag});
   const q = "刚才第一款也能用在 iPhone 13 Pro 上吗？";
   const plan = rag.makePlan({action:"detail",tasks:["compatibility"],refs:[1]});
