@@ -7,7 +7,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 [![推理 API · FastAPI](https://img.shields.io/badge/API-FastAPI-009688)](training/serve.py)
 [![Kaggle · 一键推理](https://img.shields.io/badge/Kaggle-Inference-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference)
 
-[打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载项目源码 ZIP（含 Windows 问答台）](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
+[打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载项目源码 ZIP](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
 
 [快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md)
 
