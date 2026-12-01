@@ -11,9 +11,9 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 [快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md)
 
-![WebShop Windows 问答台的女士鞋问答示例](docs/webshop-workbench.png)
+![已连接 Kaggle LoRA 的 WebShop 问答台，展示女士鞋推荐及四款商品的价格、颜色和尺码](docs/webshop-workbench.png)
 
-*问答台示例，使用目录数据演示条件标签、回答和商品卡。*
+*问答台连接 Kaggle LoRA 后的实跑截图，展示 50 美元以内的 8.5 码女士鞋问答与四款商品卡。*
 
 ## 快速开始
 
