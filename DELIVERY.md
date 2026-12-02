@@ -28,7 +28,7 @@
 | 测试集评测 | [评测方案](RECIPE.md#当前交付评测) · [原问法及改写](docs/formal-test-questions.md) · [逐题评分与模型输出](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) · [规划评测脚本](training/evaluate.py) | 在包含 156 道题的测试集上对照基座与 LoRA，支持重跑原问法和改写问法的规划对照。 |
 | 回归检查 | [回归测试](tests/) | 本地测试入口。 |
 
-### 实测结果
+### 实测总结果
 
 下表展示[包含 156 道题的测试集](https://github.com/AaronYue77/webshop-ling-rag/blob/main/data/evaluation/webshop-new-156.jsonl)上的评测结果。Ling-3.0-tiny 基座与 `v1.0.0` LoRA 使用相同的生成设置。每道题另有一种配对改写，用来衡量问法变化对任务规划的影响。
 
