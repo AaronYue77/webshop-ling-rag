@@ -115,6 +115,8 @@ flowchart TD
 
 **关键约束全对率**是同一组原问法中，生成的计划通过校验，且该题指定的所有关键字段都与参考计划一致的题目占比。关键字段随题目而定，例如预算上限、尺码或兼容型号。
 
+**任务微 F1（微平均 F1）**先汇总所有题目中识别正确、误报和漏报的任务数，再统一计算 F1。
+
 **参考规划 token 损失**是 156 道原问法中 13,667 个参考计划 token 的平均负对数概率。数值越低，模型给标准计划分配的概率越高。自由生成的表现见表中的任务 F1 和关键约束全对率。
 
 [逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md) · [评测输入 JSONL](data/evaluation/webshop-new-156.jsonl)
