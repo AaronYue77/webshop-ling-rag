@@ -22,7 +22,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 ### 2. 连接 Kaggle 模型
 
-打开 [Kaggle 一键推理 Notebook](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference)，点 **Copy & Edit**，在 **Settings** 启用 GPU 和 Internet，再点 **Run All**。看到 **WebShop LoRA 已就绪** 后，从 **Run → Kaggle Jupyter Server** 复制 **VSCode Compatible URL** 并粘贴到问答台。问答期间保持会话运行。问答台与 Notebook 需使用同版本，旧副本可从[仓库版推理 Notebook](kaggle/webshop-ling-inference.ipynb)重新导入。
+运行“启动问答.cmd”过后，在页面右上角点击“连接kaggle”，可以查看详细的图文说明来连接推理模型。
 
 ### 3. 复现训练与评测
 
