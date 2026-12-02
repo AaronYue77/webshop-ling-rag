@@ -119,7 +119,7 @@ flowchart TD
   QLORA --> ADAPTER["正式 LoRA · 权重、参数配置、模型版本"]
   BASE -->|关闭适配器| EVAL["同测试题、提示和生成设置，对照底座与 LoRA"]
   ADAPTER -->|启用适配器| EVAL
-  TESTSET["正式评测 · 156 道题及配对改写"] --> EVAL
+  TESTSET["包含 156 道题的测试集及配对改写"] --> EVAL
   EVAL --> METRICS["规划、正文格式与参考规划损失"]
   EVAL --> PERITEM["逐题计划预测与参考答案"]
   ADAPTER --> DEPLOY["Kaggle 推理 Notebook 加载正式适配器"]
@@ -127,4 +127,4 @@ flowchart TD
   DEPLOY --> WEB
 ```
 
-训练以问题和对话上下文为输入，以标准任务计划为目标。基座与 LoRA 共用[最新 156 道评测题](../data/evaluation/webshop-new-156.jsonl)及配对改写。[训练与评测指南](../RECIPE.md)记录数据和运行命令。
+训练以问题和对话上下文为输入，以标准任务计划为目标。基座与 LoRA 在同一个[包含 156 道题的测试集](../data/evaluation/webshop-new-156.jsonl)上评测，每道题都有配对改写。[训练与评测指南](../RECIPE.md)记录数据和运行命令。

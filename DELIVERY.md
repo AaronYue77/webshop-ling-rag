@@ -25,7 +25,7 @@
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
-| 156 题评测 | [评测方案](RECIPE.md#当前交付评测) · [原问法及改写](docs/formal-test-questions.md) · [逐题评分与模型输出](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) · [规划评测脚本](training/evaluate.py) | 在同一批题上对照基座与 LoRA，支持重跑原问法和改写问法的规划对照。 |
+| 测试集评测 | [评测方案](RECIPE.md#当前交付评测) · [原问法及改写](docs/formal-test-questions.md) · [逐题评分与模型输出](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) · [规划评测脚本](training/evaluate.py) | 在包含 156 道题的测试集上对照基座与 LoRA，支持重跑原问法和改写问法的规划对照。 |
 | 回归检查 | [回归测试](tests/) | 本地测试入口。 |
 
 ## 5. 权重与数据链接
@@ -35,7 +35,7 @@
 | LoRA 适配器 | [适配器下载](https://github.com/AaronYue77/webshop-ling-rag/releases/tag/v1.0.0) · [权重](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) · [适配器配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [运行配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
 | 训练集（1,246 题） | [训练数据](data/sft/train.jsonl) |
 | 验证集（156 题） | [验证数据](data/sft/validation.jsonl) |
-| 测试集（156 题及配对改写） | [测试数据](data/evaluation/webshop-new-156.jsonl) |
+| 测试集（包含 156 道题） | [测试数据](data/evaluation/webshop-new-156.jsonl)，每道题附配对改写 |
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|

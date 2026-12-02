@@ -63,7 +63,7 @@ flowchart TD
     SPLIT["按 ASIN 家族与近重复分组切分"]
     SPLIT -->|训练 1246 题 · 验证 156 题| TRAIN["Ling-3.0-tiny · 4-bit QLoRA"]
     TRAIN --> ADAPTER["正式 LoRA 适配器"]
-    EVALSET["新版评测 · 156 道题及配对改写"] --> EVAL["同条件比较底座与 LoRA"]
+    EVALSET["包含 156 道题的测试集及配对改写"] --> EVAL["同条件比较底座与 LoRA"]
     ADAPTER --> EVAL
     EVAL --> REPORT["聚合指标与逐题结果"]
   end
@@ -90,7 +90,7 @@ flowchart TD
 
 ## 实测结果
 
-下表使用[新版 156 道题](data/evaluation/webshop-new-156.jsonl)的复评结果。Ling-3.0-tiny 基座与 `v1.0.0` LoRA 使用相同的生成设置。每道题另有一种配对改写，用来衡量问法变化对任务规划的影响。
+下表展示[包含 156 道题的测试集](data/evaluation/webshop-new-156.jsonl)上的评测结果。Ling-3.0-tiny 基座与 `v1.0.0` LoRA 使用相同的生成设置。每道题另有一种配对改写，用来衡量问法变化对任务规划的影响。
 
 | 指标 | 基座 | LoRA |
 |---|---:|---:|

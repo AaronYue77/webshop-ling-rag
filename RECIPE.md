@@ -10,7 +10,7 @@
 
 ## 训练与规划评测命令
 
-在 Linux CUDA 环境或 Kaggle Notebook 中从项目根目录执行。下方 `--split test` 使用最新 156 道题，对比基座与指定 LoRA 在原问法及改写问法上的规划表现。
+在 Linux CUDA 环境或 Kaggle Notebook 中从项目根目录执行。下方 `--split test` 使用包含 156 道题的测试集，对比基座与指定 LoRA 在原问法及改写问法上的规划表现。
 
 ~~~bash
 python -m pip install -r training/requirements.txt
@@ -25,7 +25,7 @@ python training/evaluate.py --adapter runs/webshop/adapter --split test --output
 
 ## 当前交付评测
 
-基座与 `v1.0.0` LoRA 使用相同的生成设置和目录证据。测试集 JSONL 包含 156 道原问法、配对改写、对话上下文、目录证据和参考判定要点。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。
+基座与 `v1.0.0` LoRA 使用相同的生成设置和目录证据。测试集 JSONL 为每道题记录原问法、配对改写、对话上下文、目录证据和参考判定要点。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。
 
 上面的 `training/evaluate.py` 命令复跑规划对照。正文格式和参考规划 token 损失也可在报告中查看。[测试集 JSONL](data/evaluation/webshop-new-156.jsonl) · [完整题目与逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json)
 
