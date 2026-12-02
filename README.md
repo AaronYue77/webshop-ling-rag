@@ -5,15 +5,12 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 [![模型 · Ling-3.0-tiny](https://img.shields.io/badge/Model-Ling--3.0--tiny-3C4A78)](https://huggingface.co/inclusionAI/Ling-3.0-tiny)
 [![训练 · QLoRA](https://img.shields.io/badge/Training-QLoRA-6750A4)](RECIPE.md)
 [![推理 API · FastAPI](https://img.shields.io/badge/API-FastAPI-009688)](training/serve.py)
-[![Kaggle · 一键推理](https://img.shields.io/badge/Kaggle-Inference-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference)
 
 [打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载项目源码 ZIP](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
 
-[快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md)
+[快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md) · [交付清单](DELIVERY.md)
 
 [![已连接 Kaggle LoRA 的 WebShop 问答台，展示左侧对话记录、完整女士鞋问答、四款商品卡和底部输入框](https://raw.githubusercontent.com/AaronYue77/webshop-ling-rag/ea594ac99579311c2c80f750d6cd0a5acec14c24/docs/webshop-workbench.png)](docs/webshop-workbench.png)
-
-
 
 ## 快速开始
 
@@ -29,7 +26,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 ### 3. 复现训练与评测
 
-使用[训练与评测指南](RECIPE.md)复现 QLoRA 训练。当前交付采用[新版 156 题评测](#实测结果)。
+使用[训练与评测指南](RECIPE.md)复现 QLoRA 训练和规划对照。
 
 本地回归可在项目根目录运行。
 
@@ -91,34 +88,9 @@ flowchart TD
 
 ## 问答流程
 
-```mermaid
-flowchart TD
-  Q["用户问题 + 已展示的商品清单"] --> C{"Kaggle 会话已连接？"}
-  C -->|否| P["保留问题，提示连接 Kaggle"]
-  C -->|是| PL["/v1/plan · Ling 生成结构化计划"]
-  PL -->|校验通过| ROUTE{"按 action 执行"}
-  PL -->|修复或重试仍失败| ERR["显示失败原因，保留重试入口"]
-  ROUTE -->|search| RECALL["结构化筛选与 BM25 排序"]
-  ROUTE -->|detail| DETAIL["按上一轮序号定位商品并取字段"]
-  ROUTE -->|compare| COMPARE["按序号取多款商品，统一价格与规格口径"]
-  RECALL --> E["打包候选、目录证据及缺失项"]
-  DETAIL --> E
-  COMPARE --> E
-  E --> A["/v1/answer · 核选与回答"]
-  A -->|新搜索无合格候选| EMPTY["说明没有可确认的商品"]
-  A -->|回答校验通过| VIEW["条件与任务标签 → 正文与理由 → 图片 → 目录来源"]
-  A -->|生成或校验仍失败| ERR
-  VIEW --> LOG["保存对话、原始召回与实际引用"]
-  EMPTY --> LOG
-  ERR --> LOG
-```
-
-| 能力 | 实现 |
-|---|---|
-| 任务规划 | Kaggle 上的 Ling 识别检索、详情、对比和资料需求，给出材质、规格等必要条件和排除条件。浏览器校验计划并执行。[规划协议](web/policy.js) · [计划与执行](web/rag.js) |
-| 商品检索 | 在 779 条目录记录上使用 BM25、结构化筛选和预算判断。详情和对比可按上一轮商品序号定位。[检索与证据](web/rag.js) |
-| 证据核对 | 分开检查目录价格、独立尺码价、颜色、库存记录和兼容线索。遇到资料不足时，说明缺失项并继续回答其他问题。[检索与证据](web/rag.js) |
-| 网页与推理服务 | 连接 Kaggle 后，页面把问题和目录证据交给 Ling。新搜索只展示模型核选的商品，详情和比较保留用户指明的商品。[网页交互](web/app.js) · [FastAPI 服务](training/serve.py) |
+1. Kaggle 上的 Ling 通过 `/v1/plan` 识别请求和约束。
+2. 浏览器按计划搜索商品，或根据上一轮的序号定位商品做详情查询和比较。
+3. Ling 通过 `/v1/answer` 根据目录证据核选商品并生成回答。资料不足时说明缺项，页面展示正文、图片和目录依据。
 
 [详细问答执行图](docs/ARCHITECTURE.md#问答执行) · [输入与回答格式](docs/ANSWER-FORMAT.md)
 
@@ -138,7 +110,7 @@ flowchart TD
 | 正文格式通过率 | 98.72% | 99.36% |
 | 参考规划 token 损失（越低越好） | 0.20694 | 0.10135 |
 
-**参考规划 token 损失**衡量模型给标准任务计划的概率。评测输入题目、对话上下文和参考 JSON，模型根据前面的正确 token 预测下一个 token，只统计作为目标的参考计划部分。指标把 156 道原问法的目标 token 负对数概率加总，再除以目标 token 总数（13,667）。损失从 0.20694 降到 0.10135，说明 LoRA 给标准规划序列分配了更高的概率。模型自由生成时识别任务和约束的表现，可查看表中的任务 F1 和关键约束全对率。
+**参考规划 token 损失**是 156 道原问法中 13,667 个参考计划 token 的平均负对数概率。数值越低，模型给标准计划分配的概率越高。自由生成的表现见表中的任务 F1 和关键约束全对率。
 
 [逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md) · [评测输入 JSONL](data/evaluation/webshop-new-156.jsonl)
 

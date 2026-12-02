@@ -25,15 +25,15 @@ python training/evaluate.py --adapter runs/webshop/adapter --split test --output
 
 ## 当前交付评测
 
-当前 README 的九项指标来自新版 156 道题的同轮复评。每道题附有一个配对改写，基座与 `v1.0.0` LoRA 使用相同的生成设置，正文使用相同的目录证据。[评测输入 JSONL](data/evaluation/webshop-new-156.jsonl) · [完整题目](docs/formal-test-questions.md) · [逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json)
+基座与 `v1.0.0` LoRA 使用相同的生成设置和目录证据。测试集 JSONL 包含 156 道原问法、配对改写、对话上下文、目录证据和参考判定要点。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。
 
-JSONL 包含原问法、配对改写、对话上下文、参考规划、目录证据和参考判定要点。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。`training/evaluate.py` 复跑规划对照，正文格式和参考规划 token 损失的数值可在完整复评报告中查看。
+上面的 `training/evaluate.py` 命令复跑规划对照。正文格式和参考规划 token 损失也可在报告中查看。[测试集 JSONL](data/evaluation/webshop-new-156.jsonl) · [完整题目与逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json)
 
 ## 推理样例
 
 连接后，Ling 在 Kaggle 上先理解问题并生成计划。问答台召回候选并提供目录证据，Ling 按原问题核选商品并生成连贯的回答。[输入与回答格式](docs/ANSWER-FORMAT.md)
 
-设置环境变量 WEBSHOP_SERVICE_TOKEN 为至少 24 位的 ASCII 令牌。从下面的 Release 下载三个文件到同一目录，例如 `runs/webshop/adapter`，再启动服务。
+设置环境变量 WEBSHOP_SERVICE_TOKEN 为至少 24 位的 ASCII 令牌。从[交付清单](DELIVERY.md#5-权重与数据链接)下载三个适配器文件到同一目录，例如 `runs/webshop/adapter`，再启动服务。
 
 ~~~bash
 python training/serve.py --adapter runs/webshop/adapter --port 8008
@@ -45,24 +45,17 @@ python training/serve.py --adapter runs/webshop/adapter --port 8008
 {"question":"找 50 美元以内的 8.5 码女士鞋，给图片、历史价格和颜色。","context":{"previousResults":[]}}
 ~~~
 
-预期计划包含 search、女士鞋、US 8.5、预算上限 50，以及图片、目录价、历史价格、尺码和颜色任务。输入和输出字段由 `web/policy.js` 定义，评测样本见[最新 156 题 JSONL](data/evaluation/webshop-new-156.jsonl)。
+预期计划包含 search、女士鞋、US 8.5、预算上限 50，以及图片、目录价、历史价格、尺码和颜色任务。输入和输出字段由 [`web/policy.js`](web/policy.js) 定义。
 
 ## 权重、数据与评测
 
-| 资料 | 位置 |
-|---|---|
-| LoRA 权重 | [adapter_model.safetensors](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) |
-| 适配器配置 | [adapter_config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [webshop-config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
-| 训练与验证数据 | [训练集](data/sft/train.jsonl) · [验证集](data/sft/validation.jsonl) · [数据清单](data/sft/manifest.json) · [ASIN 分组](data/sft/asin-splits.json) |
-| 当前交付评测 | [新版 156 题输入](data/evaluation/webshop-new-156.jsonl) · [逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) |
-
-正式 `adapter_model.safetensors` 的 SHA-256 为 `a12308ed323e764e3a14fb3437a9371e8d839394cfa27f134e9db65c2e86b8c9`。
+LoRA 权重、两个配置文件、SHA-256 和三个数据集的下载入口见[交付清单](DELIVERY.md#5-权重与数据链接)。
 
 正式训练运行一轮、78 个优化步骤，平均训练损失为 0.0290。[Kaggle 正式训练产物](https://www.kaggle.com/code/aaronyue77/webshop-ling-rag/output?scriptVersionId=372062430)
 
 ## 数据准备
 
-SFT 数据按 ASIN 家族和近重复分组，训练和验证分别有 1,246 和 156 条题目。正式评测另用 156 道题，每道题含一个配对改写。
+SFT 样本按 ASIN 家族和近重复商品分组。
 
 重建商品目录时，先将 WebShop 原始导出放到 `data/webshop-779.json`，运行 `node scripts/prepare-catalog.cjs`。重建问答样本运行 `node scripts/prepare-dataset.cjs`。
 
