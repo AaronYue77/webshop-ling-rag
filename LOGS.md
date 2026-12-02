@@ -35,6 +35,5 @@ node scripts/audit-questions.cjs --run runs/webshop-run --split test
 | 正式训练 `372062430` | [运行页面](https://www.kaggle.com/code/aaronyue77/webshop-ling-rag?scriptVersionId=372062430) · [训练产物](https://www.kaggle.com/code/aaronyue77/webshop-ling-rag/output?scriptVersionId=372062430) |
 | 训练日志 | `runs/…/logs/training.jsonl`，记录数据哈希、依赖、GPU、损失与检查点 |
 | 规划评测产物 | `runs/…/evaluation-test/comparison.json` 和 `*-predictions.jsonl`，保存规划汇总指标、标准计划、模型输出与解析状态 |
-| 在线推理诊断 | [日志位置与失败字段](docs/ANSWER-FORMAT.md#回答失败诊断) |
 
 推理连接或输出校验失败时，问答台显示失败原因和重试入口，并保留查询记录。
