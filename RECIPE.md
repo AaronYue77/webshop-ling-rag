@@ -8,9 +8,9 @@
 
 **Kaggle 训练**。导入[训练 Notebook](kaggle/webshop-ling-rag.ipynb)，启用 GPU 和 Internet。源码由 Notebook 下载并自动解压定位。先运行 `smoke`，再切换到 `train`。也可通过 `SOURCE_INPUT` 指定已挂载的源码 ZIP 或目录。
 
-## 复现命令
+## 训练与历史留出集复现
 
-在 Linux CUDA 环境或 Kaggle Notebook 中从项目根目录执行。
+在 Linux CUDA 环境或 Kaggle Notebook 中从项目根目录执行。下方 `--split test` 使用 `data/sft/test.jsonl`，用于复现训练时的历史留出集评测。
 
 ~~~bash
 python -m pip install -r training/requirements.txt
@@ -22,6 +22,12 @@ python training/evaluate.py --adapter runs/webshop/adapter --split test --output
 ~~~
 
 `WEBSHOP_MODEL_REVISION` 固定为正式训练所用版本。更换模型版本、适配器或数据后，请为评测指定新的输出目录。
+
+## 当前交付评测
+
+当前 README 的九项指标来自新版 156 道题的同轮复评。每道题附有一个配对改写，基座与 `v1.0.0` LoRA 使用相同的生成设置，正文使用相同的目录证据。[评测输入 JSONL](data/evaluation/webshop-new-156.jsonl) · [完整题目](docs/formal-test-questions.md) · [逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json)
+
+JSONL 包含原问法、配对改写、对话上下文、参考规划、目录证据和参考答案。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。这轮评测的独立复跑入口仍待补充。
 
 ## 推理样例
 
@@ -47,8 +53,8 @@ python training/serve.py --adapter runs/webshop/adapter --port 8008
 |---|---|
 | LoRA 权重 | [adapter_model.safetensors](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) |
 | 适配器配置 | [adapter_config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [webshop-config.json](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
-| 训练、验证及测试数据 | [数据清单](data/sft/manifest.json) · [ASIN 分组](data/sft/asin-splits.json) |
-| 评测材料 | [新版 156 题复评](docs/results/test/per-question.md) · [评测脚本](training/evaluate.py) · [逐题 TXT 回放](LOGS.md#逐题-txt) |
+| 训练与验证数据 | [训练集](data/sft/train.jsonl) · [验证集](data/sft/validation.jsonl) · [数据清单](data/sft/manifest.json) · [ASIN 分组](data/sft/asin-splits.json) |
+| 当前交付评测 | [新版 156 题输入](data/evaluation/webshop-new-156.jsonl) · [逐题结果](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) |
 
 正式 `adapter_model.safetensors` 的 SHA-256 为 `a12308ed323e764e3a14fb3437a9371e8d839394cfa27f134e9db65c2e86b8c9`。
 
@@ -56,7 +62,7 @@ python training/serve.py --adapter runs/webshop/adapter --port 8008
 
 ## 数据准备
 
-数据按 ASIN 家族和近重复分组，训练、验证和测试分别有 1,246、156 和 156 条题目。测试使用留出的问句模板。
+SFT 数据按 ASIN 家族和近重复分组，训练、验证和历史留出测试分别有 1,246、156 和 156 条题目。历史留出测试使用保留的问句模板。
 
 重建商品目录时，先将 WebShop 原始导出放到 `data/webshop-779.json`，运行 `node scripts/prepare-catalog.cjs`。重建问答样本运行 `node scripts/prepare-dataset.cjs`。
 

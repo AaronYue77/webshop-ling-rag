@@ -29,7 +29,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 ### 3. 复现训练与评测
 
-使用[训练与评测指南](RECIPE.md)复现 QLoRA 训练和基座、LoRA 的正式测试。
+使用[训练与评测指南](RECIPE.md)复现 QLoRA 训练。当前交付采用[新版 156 题评测](#实测结果)。
 
 本地回归可在项目根目录运行。
 
@@ -66,7 +66,7 @@ flowchart TD
     SPLIT["按 ASIN 家族与近重复分组切分"]
     SPLIT -->|训练 1246 题 · 验证 156 题| TRAIN["Ling-3.0-tiny · 4-bit QLoRA"]
     TRAIN --> ADAPTER["正式 LoRA 适配器"]
-    SPLIT -->|留出的正式测试 156 题| EVAL["同条件比较底座与 LoRA"]
+    EVALSET["新版评测 · 156 道题及配对改写"] --> EVAL["同条件比较底座与 LoRA"]
     ADAPTER --> EVAL
     EVAL --> REPORT["聚合指标与逐题结果"]
   end
@@ -124,7 +124,7 @@ flowchart TD
 
 ## 实测结果
 
-Ling-3.0-tiny 基座与已发布的 LoRA 使用相同的生成设置，在同一组 156 道题上进行复评。每题另有一种改写，用来衡量问法变化对任务规划的影响。
+下表使用[新版 156 道题](data/evaluation/webshop-new-156.jsonl)的复评结果。Ling-3.0-tiny 基座与 `v1.0.0` LoRA 使用相同的生成设置。每道题另有一种配对改写，用来衡量问法变化对任务规划的影响。
 
 | 指标 | 基座 | LoRA |
 |---|---:|---:|
@@ -140,7 +140,7 @@ Ling-3.0-tiny 基座与已发布的 LoRA 使用相同的生成设置，在同一
 
 **参考规划 token 损失**衡量模型给标准任务计划的概率。评测输入题目、对话上下文和参考 JSON，模型根据前面的正确 token 预测下一个 token，只统计作为目标的参考计划部分。指标把 156 道原问法的目标 token 负对数概率加总，再除以目标 token 总数（13,667）。损失从 0.20694 降到 0.10135，说明 LoRA 给标准规划序列分配了更高的概率。模型自由生成时识别任务和约束的表现，可查看表中的任务 F1 和关键约束全对率。
 
-[逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md)
+[逐题评分](docs/results/test/per-question.md#逐题评分) · [逐题模型输出](docs/results/test/per-question.md#逐题模型输出) · [汇总指标](docs/results/test/comparison.json) · [完整题目](docs/formal-test-questions.md) · [评测输入 JSONL](data/evaluation/webshop-new-156.jsonl)
 
 ## 仓库目录
 
