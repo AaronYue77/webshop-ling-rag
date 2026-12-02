@@ -23,7 +23,7 @@ python training/evaluate.py --adapter runs/webshop/adapter --split test --output
 
 `WEBSHOP_MODEL_REVISION` 固定为正式训练所用版本。更换模型版本、适配器或数据后，请为评测指定新的输出目录。
 
-## 当前交付评测
+## 评测方案
 
 基座与 `v1.0.0` LoRA 使用相同的生成设置和目录证据。测试集 JSONL 为每道题记录原问法、配对改写、对话上下文、目录证据和参考判定要点。文件的 SHA-256 与汇总指标中的 `data_sha256` 一致。
 
