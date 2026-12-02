@@ -6,6 +6,8 @@
 
 正式运行使用 Kaggle T4 × 2 实例中的一张 GPU，采用 Transformers、PEFT 与 bitsandbytes 的 4-bit NF4 QLoRA。底座为 `inclusionAI/Ling-3.0-tiny`，固定版本见下方命令。LoRA rank 8、alpha 16、dropout 0.05，学习率 0.00015，梯度累积 16 步，序列长度 1152，训练一轮。依赖和注意力投影层清单见[依赖文件](training/requirements.txt)与[训练配置](training/config.json)。
 
+训练使用 1,246 道训练题。验证集包含 156 道题，正式训练时从中固定抽取 24 道用于监测损失。
+
 **Kaggle 训练**。导入[训练 Notebook](kaggle/webshop-ling-rag.ipynb)，启用 GPU 和 Internet。源码由 Notebook 下载并自动解压定位。先运行 `smoke`，再切换到 `train`。也可通过 `SOURCE_INPUT` 指定已挂载的源码 ZIP 或目录。
 
 ## 训练与规划评测命令
@@ -28,6 +30,8 @@ python training/evaluate.py --adapter runs/webshop/adapter --split test --output
 使用同一个包含 156 道题的测试集比较 Ling-3.0-tiny 基座与 `v1.0.0` LoRA。每道题包含原问法和一种配对改写，共 312 种输入。两种模型使用相同的对话上下文和生成设置，分别生成任务计划。测试集文件的 SHA-256 与汇总指标中的 `data_sha256` 一致，可用于核对评测数据版本。
 
 对原问法，先检查生成的计划是否符合要求的结构，再与参考计划对照，统计合法计划率、任务宏 Precision、Recall、F1、任务微 F1 和计划校验与关键约束通过率。该指标按全部 156 道原问法计算。题目指定了关键字段时，计划须通过校验，且这些字段均与参考计划一致。题目未指定关键字段时，计划通过校验即计为通过。对改写问法，单独统计任务宏 F1，观察换一种说法后模型能否识别相同的任务。
+
+任务宏 Precision、Recall 和 F1 都先按题计算，再对各项逐题分数取平均。计划未通过校验的题目按 0 分计入。任务微 F1 先汇总所有题目中识别正确、误报和漏报的任务数，再统一计算 F1。
 
 上面的 `training/evaluate.py` 命令用于复跑规划评测。复评 `v1.0.0` 时，将 `--adapter` 指向下载的正式适配器目录。逐题报告还记录了两种模型在使用相同目录证据时的正文格式通过率，以及 156 道原问法的参考规划 token 损失。
 
