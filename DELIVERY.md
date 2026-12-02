@@ -21,7 +21,7 @@
 |---|---|---|
 | 推理代码与样例 | [serve.py](training/serve.py) · [API 请求样例](RECIPE.md#推理样例) · [推理 Notebook](kaggle/webshop-ling-inference.ipynb) | FastAPI 推理、规划与回答接口及 Kaggle 启动。 |
 
-## 4. 评测方案及代码
+## 4. 评测方案，结果及代码
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
