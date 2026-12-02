@@ -14,14 +14,7 @@
     "limit_accuracy": 0.333333,
     "compatibility_target_accuracy": 0.291667,
     "constraints_exact": 0.291667,
-    "task_macro_f1": 0.205952,
-    "plan_exact": 0.0,
-    "family_plan_exact": {
-      "manual": {
-        "n": 24,
-        "score": 0.0
-      }
-    }
+    "task_macro_f1": 0.205952
   },
   "adapter": {
     "samples": 24,
@@ -32,14 +25,7 @@
     "limit_accuracy": 0.791667,
     "compatibility_target_accuracy": 0.875,
     "constraints_exact": 0.541667,
-    "task_macro_f1": 0.714815,
-    "plan_exact": 0.25,
-    "family_plan_exact": {
-      "manual": {
-        "n": 24,
-        "score": 0.25
-      }
-    }
+    "task_macro_f1": 0.714815
   },
   "delta": {
     "valid_json": 0.541667,
@@ -49,7 +35,6 @@
     "limit_accuracy": 0.458334,
     "compatibility_target_accuracy": 0.583333,
     "constraints_exact": 0.25,
-    "task_macro_f1": 0.508863,
-    "plan_exact": 0.25
+    "task_macro_f1": 0.508863
   }
 }

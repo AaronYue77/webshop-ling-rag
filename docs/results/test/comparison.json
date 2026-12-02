@@ -14,50 +14,7 @@
     "limit_accuracy": 0.557692,
     "compatibility_target_accuracy": 0.487179,
     "constraints_exact": 0.551282,
-    "task_macro_f1": 0.295757,
-    "plan_exact": 0.0,
-    "family_plan_exact": {
-      "active": {
-        "n": 11,
-        "score": 0.0
-      },
-      "budget": {
-        "n": 37,
-        "score": 0.0
-      },
-      "compare": {
-        "n": 11,
-        "score": 0.0
-      },
-      "current": {
-        "n": 11,
-        "score": 0.0
-      },
-      "detail": {
-        "n": 12,
-        "score": 0.0
-      },
-      "fit": {
-        "n": 11,
-        "score": 0.0
-      },
-      "lookup": {
-        "n": 39,
-        "score": 0.0
-      },
-      "reason": {
-        "n": 11,
-        "score": 0.0
-      },
-      "shoe": {
-        "n": 2,
-        "score": 0.0
-      },
-      "variant": {
-        "n": 11,
-        "score": 0.0
-      }
-    }
+    "task_macro_f1": 0.295757
   },
   "adapter": {
     "samples": 156,
@@ -68,50 +25,7 @@
     "limit_accuracy": 0.987179,
     "compatibility_target_accuracy": 0.987179,
     "constraints_exact": 0.961538,
-    "task_macro_f1": 0.900427,
-    "plan_exact": 0.769231,
-    "family_plan_exact": {
-      "active": {
-        "n": 11,
-        "score": 1.0
-      },
-      "budget": {
-        "n": 37,
-        "score": 0.918919
-      },
-      "compare": {
-        "n": 11,
-        "score": 0.0
-      },
-      "current": {
-        "n": 11,
-        "score": 1.0
-      },
-      "detail": {
-        "n": 12,
-        "score": 1.0
-      },
-      "fit": {
-        "n": 11,
-        "score": 1.0
-      },
-      "lookup": {
-        "n": 39,
-        "score": 1.0
-      },
-      "reason": {
-        "n": 11,
-        "score": 0.090909
-      },
-      "shoe": {
-        "n": 2,
-        "score": 0.0
-      },
-      "variant": {
-        "n": 11,
-        "score": 0.090909
-      }
-    }
+    "task_macro_f1": 0.900427
   },
   "delta": {
     "valid_json": 0.429487,
@@ -121,7 +35,6 @@
     "limit_accuracy": 0.429487,
     "compatibility_target_accuracy": 0.5,
     "constraints_exact": 0.410256,
-    "task_macro_f1": 0.60467,
-    "plan_exact": 0.769231
+    "task_macro_f1": 0.60467
   }
 }
