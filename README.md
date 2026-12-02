@@ -8,7 +8,7 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 [打开 Kaggle 一键推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) · [下载项目源码 ZIP](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip)
 
-[快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [问答流程](#问答流程) · [实测结果](#实测结果) · [训练与评测](RECIPE.md) · [交付清单](DELIVERY.md)
+[快速开始](#快速开始) · [问答示例](#问答示例) · [系统架构](#系统架构) · [实测结果](#实测结果) · [训练与评测](RECIPE.md) · [交付清单](DELIVERY.md)
 
 [![已连接 Kaggle LoRA 的 WebShop 问答台，展示左侧对话记录、完整女士鞋问答、四款商品卡和底部输入框](https://raw.githubusercontent.com/AaronYue77/webshop-ling-rag/ea594ac99579311c2c80f750d6cd0a5acec14c24/docs/webshop-workbench.png)](docs/webshop-workbench.png)
 
@@ -85,12 +85,6 @@ flowchart TD
   style OFFLINE fill:none,stroke:#8b949e,stroke-dasharray:4 3
   style ONLINE fill:none,stroke:#8b949e,stroke-dasharray:4 3
 ```
-
-## 问答流程
-
-1. Kaggle 上的 Ling 通过 `/v1/plan` 识别请求和约束。
-2. 浏览器按计划搜索商品，或根据上一轮的序号定位商品做详情查询和比较。
-3. Ling 通过 `/v1/answer` 根据目录证据核选商品并生成回答。资料不足时说明缺项，页面展示正文、图片和目录依据。
 
 [详细问答执行图](docs/ARCHITECTURE.md#问答执行) · [输入与回答格式](docs/ANSWER-FORMAT.md)
 
