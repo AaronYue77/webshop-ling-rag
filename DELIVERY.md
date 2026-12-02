@@ -25,7 +25,7 @@
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
-| 测试集评测 | [评测方案](RECIPE.md#评测方案) · [原问法及改写](docs/formal-test-questions.md) · [逐题评分与模型输出](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) · [规划评测脚本](training/evaluate.py) | 在包含 156 道题的测试集上对照基座与 LoRA，支持重跑原问法和改写问法的规划对照。 |
+| 测试集评测 | [评测方案](RECIPE.md#评测方案) · [原问法及改写](docs/formal-test-questions.md) · [逐题评测结果与模型输出](docs/results/test/per-question.md) · [汇总指标](docs/results/test/comparison.json) · [规划评测脚本](training/evaluate.py) | 在包含 156 道题的测试集上对照基座与 LoRA，支持重跑原问法和改写问法的规划对照。 |
 | 回归检查 | [回归测试](tests/) | 本地测试入口。 |
 
 ### 评测总结果
