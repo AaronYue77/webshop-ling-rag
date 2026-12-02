@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = Path(__file__).with_name("config.json")
 DATA = ROOT / "data" / "sft"
+EVALUATION_DATA = ROOT / "data" / "evaluation" / "webshop-new-156.jsonl"
 
 
 def read_json(path):

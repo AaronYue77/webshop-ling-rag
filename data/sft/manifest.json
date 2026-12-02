@@ -51,30 +51,6 @@
         "active": 11,
         "shoe": 2
       }
-    },
-    "test": {
-      "products": 78,
-      "questions": 156,
-      "uniqueInputs": 156,
-      "categories": {
-        "beauty": 22,
-        "electronics": 20,
-        "fashion": 7,
-        "garden": 20,
-        "grocery": 9
-      },
-      "families": {
-        "lookup": 39,
-        "detail": 12,
-        "budget": 37,
-        "compare": 11,
-        "variant": 11,
-        "current": 11,
-        "reason": 11,
-        "fit": 11,
-        "active": 11,
-        "shoe": 2
-      }
     }
   }
 }

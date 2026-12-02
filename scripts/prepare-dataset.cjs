@@ -50,17 +50,20 @@ for (const p of products) {
   grouped.get(key).push(p);
 }
 const quotas = {
-  beauty:{train:177,validation:22,test:22}, electronics:{train:163,validation:20,test:20},
-  fashion:{train:50,validation:6,test:7}, garden:{train:156,validation:20,test:20}, grocery:{train:77,validation:10,test:9}
+  beauty:{train:177,validation:22,reserved:22}, electronics:{train:163,validation:20,reserved:20},
+  fashion:{train:50,validation:6,reserved:7}, garden:{train:156,validation:20,reserved:20}, grocery:{train:77,validation:10,reserved:9}
 };
-const splits = {train:[],validation:[],test:[]};
+const splits = {train:[],validation:[],reserved:[]};
+const emittedSplits = ["train","validation"];
+// Preserve the original allocation tie-breaker so published training and validation rows remain reproducible.
+const allocationKey = {train:"train",validation:"validation",reserved:"test"};
 const room = structuredClone(quotas);
 const groups = [...grouped].sort(([a,x],[b,y])=>y.length-x.length || digest(a).localeCompare(digest(b)));
 const reserved = new Map();
 const eligibleShoes = groups.filter(([,group])=>group.length === 1 && group[0].shoe && group[0].audience === "women" &&
   sizeOptions(group[0]).some(v=>/^\d{1,2}(?:\.\d)?$/.test(v.value)));
 if (eligibleShoes.length < 5) throw Error("Need at least five women's shoe records for representation in all splits");
-for (const [i,[id]] of eligibleShoes.slice(0,4).entries()) reserved.set(id,i%2 ? "test" : "validation");
+for (const [i,[id]] of eligibleShoes.slice(0,4).entries()) reserved.set(id,i%2 ? "reserved" : "validation");
 for (const [id,group] of groups) {
   const counts = {};
   for (const p of group) counts[p.category] = (counts[p.category] || 0) + 1;
@@ -68,7 +71,7 @@ for (const [id,group] of groups) {
   if (!candidates.length) throw Error("Unable to keep variant group "+id+" intact within the configured quotas");
   const split = candidates.sort((a,b)=>{
     const need = s=>Object.keys(counts).reduce((sum,k)=>sum+room[k][s]/quotas[k][s],0);
-    return need(b)-need(a) || digest(id+a).localeCompare(digest(id+b));
+    return need(b)-need(a) || digest(id+allocationKey[a]).localeCompare(digest(id+allocationKey[b]));
   })[0];
   splits[split].push(...group);
   for (const [k,n] of Object.entries(counts)) room[k][split] -= n;
@@ -104,18 +107,6 @@ const wording = {
     reason:[n=>"Give me a product-specific reason to choose item #"+n+" and any details that I should confirm."],
     fit:[(n,t)=>"Check compatibility evidence for the option in position #"+n+" with "+t+"."],
     active:[()=>"前面选中的那件，配色与参数再整理一下。"]
-  },
-  test:{
-    lookup:[p=>"我手边只有编号 "+p.id+"；请从目录给我看商品照片，再说说过去的标价。"],
-    budget:[(p,b)=>"想逛"+labels[p.category]+"，帮我挑三件。每样最多花 "+b+" 美元，想先看图和你的选购理由。"],
-    shoe:[(p,b,s)=>"在 "+b+" 美金以内找"+(p.audience==="women"?"女式":"男式")+"鞋款；我穿 US "+s+"，想看配色与图。"],
-    detail:[n=>"我正在考虑第"+n+"件，具体是什么面料、都有什么颜色，规格写了哪些？"],
-    compare:[(a,b)=>"把 #"+a+" 和 #"+b+" 放一起看，预算差多少，两件规格有何不同？"],
-    variant:[n=>"第"+n+"个可选尺寸是哪些？每个尺码的报价有明细吗？"],
-    current:[n=>"如果现在下单，第"+n+"项的实际到手价和是否有货能确认吗？"],
-    reason:[n=>"如果选前一轮的第"+n+"件，哪些产品细节支持这个选择，还有什么需要核实？"],
-    fit:[(n,t)=>"我用的是 "+t+"。前一批的第"+n+"个可以搭配这个型号吗？"],
-    active:[()=>"刚才打开的商品再帮我查看颜色版本和尺寸参数。"]
   }
 };
 function generate(split,items) {
@@ -164,7 +155,8 @@ function generate(split,items) {
 }
 const manifest = {seed:"webshop-v1",catalogSHA256:meta.sha256,groupCount:groups.length,variantGroups:groups.filter(([,group])=>group.length>1).length,split:{}};
 const assignment = {};
-for (const [split,items] of Object.entries(splits)) {
+for (const split of emittedSplits) {
+  const items = splits[split];
   const rows = generate(split,items);
   fs.writeFileSync(path.join(out,split+".jsonl"),rows.map(r=>JSON.stringify(r)).join("\n")+"\n");
   const counts = {};

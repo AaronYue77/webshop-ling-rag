@@ -23,8 +23,9 @@ const digest = path=>createHash("sha256").update(readFileSync(path)).digest("hex
 
 function sessionState(context) {
   const resultIds = [];
-  for (const item of context?.previousResults ?? []) resultIds[item.position-1] = item.id;
-  return {resultIds,active:context?.active ?? null,lastQuestion:context?.lastQuestion ?? ""};
+  for (const item of context?.previousResults ?? context?.previous_results ?? []) resultIds[item.position-1] = item.id;
+  return {resultIds,active:context?.active ?? context?.active_position ?? null,
+    lastQuestion:context?.lastQuestion ?? context?.last_question ?? ""};
 }
 
 function evaluationRuns(split,dataPath) {
@@ -58,7 +59,7 @@ function evaluationRuns(split,dataPath) {
 
 const records = [];
 for (const split of chosen) {
-  const dataPath = join(root,"data","sft",split+".jsonl");
+  const dataPath = split === "test" ? join(root,"data","evaluation","webshop-new-156.jsonl") : join(root,"data","sft",split+".jsonl");
   const rows = readRows(dataPath);
   for (const {mode,predictions,version,limit} of evaluationRuns(split,dataPath)) {
     for (const row of limit ? rows.slice(0,limit) : rows) {

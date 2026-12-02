@@ -249,8 +249,8 @@ def runtime_archive():
         files = ("training/common.py", "training/serve.py", "training/config.json", "training/requirements.txt")
         for file in files:
             bundle.writestr(file, (ROOT / file).read_bytes())
-        with (ROOT / "data/sft/test.jsonl").open("rb") as prompts:
-            bundle.writestr("data/sft/test.jsonl", prompts.readline())
+        with (ROOT / "data/sft/validation.jsonl").open("rb") as prompts:
+            bundle.writestr("data/sft/validation.jsonl", prompts.readline())
     return base64.b64encode(data.getvalue()).decode("ascii")
 
 

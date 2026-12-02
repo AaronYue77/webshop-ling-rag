@@ -14,7 +14,7 @@ from serve import (ANSWER_PREFIX, action_messages, answer_messages, empty_search
 
 class LivePlannerTest(unittest.TestCase):
     def setUp(self):
-        with (ROOT / "data/sft/test.jsonl").open(encoding="utf-8") as file:
+        with (ROOT / "data/sft/validation.jsonl").open(encoding="utf-8") as file:
             self.plan = json.loads(file.readline())["expected"]
 
     def test_normalizes_numeric_size_and_single_audience(self):

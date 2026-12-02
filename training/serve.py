@@ -430,7 +430,7 @@ def build_app(adapter, journal, token):
         questionId: str | None = Field(default=None, max_length=128)
         catalog: str = Field(min_length=2, max_length=22000)
 
-    sample = read_rows(DATA / "test.jsonl")[0]
+    sample = read_rows(DATA / "validation.jsonl")[0]
     config = read_json(Path(adapter) / "webshop-config.json") if adapter else model_config()
     planner_config = {**config, "prompt_token_limit": 4096}
     version = {

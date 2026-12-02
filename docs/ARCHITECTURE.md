@@ -113,19 +113,18 @@ flowchart TD
   CATALOG --> GROUP["按 ASIN 家族与近重复分组，隔离商品和问句模板"]
   GROUP --> TRAINSET["训练 623 件 · 1246 题"]
   GROUP --> VALIDATION["验证 78 件 · 156 题"]
-  GROUP --> TESTSET["正式测试 78 件 · 156 题"]
   TRAINSET --> QLORA["Kaggle 单卡 · Ling-3.0-tiny 4-bit NF4 QLoRA"]
   VALIDATION -->|训练中检查损失| QLORA
   BASE["固定版本 Ling-3.0-tiny"] --> QLORA
   QLORA --> ADAPTER["正式 LoRA · 权重、参数配置、模型版本"]
   BASE -->|关闭适配器| EVAL["同测试题、提示和生成设置，对照底座与 LoRA"]
   ADAPTER -->|启用适配器| EVAL
-  TESTSET -->|每模型 156 次，共 312 次| EVAL
-  EVAL --> METRICS["有效 JSON、任务宏 F1 与约束核对"]
+  TESTSET["正式评测 · 156 道题及配对改写"] --> EVAL
+  EVAL --> METRICS["规划、正文格式与参考规划损失"]
   EVAL --> PERITEM["逐题计划预测与参考答案"]
   ADAPTER --> DEPLOY["Kaggle 推理 Notebook 加载正式适配器"]
   CATALOG --> WEB["Windows 问答台索引目录"]
   DEPLOY --> WEB
 ```
 
-训练以问题和对话上下文为输入，以标准任务计划为目标。基座与 LoRA 共用同一套留出测试题。[训练与评测指南](../RECIPE.md)记录数据和复现命令。
+训练以问题和对话上下文为输入，以标准任务计划为目标。基座与 LoRA 共用[最新 156 道评测题](../data/evaluation/webshop-new-156.jsonl)及配对改写。[训练与评测指南](../RECIPE.md)记录数据和运行命令。

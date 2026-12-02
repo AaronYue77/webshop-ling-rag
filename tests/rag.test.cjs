@@ -434,7 +434,7 @@ test("splits have unique full inputs and isolated ASIN families and contexts",()
     assert.equal(groups.get(group) || split,split);
     groups.set(group,split);
   }
-  for (const [split,len] of [["train",1246],["validation",156],["test",156]]) {
+  for (const [split,len] of [["train",1246],["validation",156]]) {
     const rows = fs.readFileSync(path.join(dir,split+".jsonl"),"utf8").trim().split("\n").map(JSON.parse);
     assert.equal(rows.length,len);
     assert(rows.some(row=>row.expected.shoe));
@@ -443,5 +443,19 @@ test("splits have unique full inputs and isolated ASIN families and contexts",()
       inputs.add(row.messages[1].content);
       for (const id of row.products) assert.equal(assigned[id].split,split);
     }
+  }
+});
+
+test("the published evaluation inputs match the 156 paired cases and comparison digest",()=>{
+  const root = path.join(__dirname,"..");
+  const data = fs.readFileSync(path.join(root,"data/evaluation/webshop-new-156.jsonl"));
+  const comparison = JSON.parse(fs.readFileSync(path.join(root,"docs/results/test/comparison.json"),"utf8"));
+  assert.equal(require("node:crypto").createHash("sha256").update(data).digest("hex"),comparison.data_sha256);
+  const rows = data.toString("utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(rows.length,156);
+  assert.equal(new Set(rows.map(row=>row.id)).size,156);
+  for (const row of rows) {
+    assert.equal(JSON.parse(row.messages.at(-1).content).question,row.question);
+    assert.equal(JSON.parse(row.paraphrase_messages.at(-1).content).question,row.paraphrase);
   }
 });

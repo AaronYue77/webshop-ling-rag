@@ -98,7 +98,7 @@ if not (out / "adapter" / "webshop-config.json").exists():
         probe = '''from common import DATA, generate, load_base, model_config, read_rows
 config = model_config()
 model, tokenizer, _ = load_base(config)
-sample = read_rows(DATA / "test.jsonl")[0]
+sample = read_rows(DATA / "validation.jsonl")[0]
 raw = generate(model, tokenizer, sample["messages"][:-1], {**config, "max_new_tokens": 12})
 if not raw.strip():
     raise RuntimeError("The generation preflight returned no text.")
@@ -110,7 +110,7 @@ print("Ling generation preflight passed.", flush=True)
 cell("markdown", """
 ## 正式评测
 
-基座与 LoRA 使用同一批 156 道留出题。评测逐题写盘，可用相同配置续跑。结果保存在 `/kaggle/working/`。[查看正式测试报告](https://github.com/AaronYue77/webshop-ling-rag/blob/main/docs/results/test/per-question.md)
+基座与 LoRA 使用同一批最新 156 道题及配对改写做规划对照。评测逐题写盘，可用相同配置续跑。结果保存在 `/kaggle/working/`。[查看完整复评报告](https://github.com/AaronYue77/webshop-ling-rag/blob/main/docs/results/test/per-question.md)
 """)
 cell("code", """
 for split in ["test"]:
