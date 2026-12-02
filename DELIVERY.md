@@ -51,6 +51,20 @@
 | Windows 问答台 | [下载项目 ZIP](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip) · [启动与连接指南](README.md#快速开始) | 下载并解压 ZIP，再双击 `启动问答.cmd`。 |
 | Kaggle 模型连接 | [打开推理 Notebook](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) | 启动推理后，将 Kaggle 的连接 URL 粘贴到问答台。 |
 
-## 官方 Cookbook 提交
+## 实测结果
 
-[认领登记](https://github.com/inclusionAI/ling-cookbook/issues/11#issuecomment-7250428918)已公开。Issue 指定的交付目录是 `guide/finetuning/ling-3.0-tiny/<your-project-name>/`，官方 Recipe PR 单独提交。
+下表展示[包含 156 道题的测试集](https://github.com/AaronYue77/webshop-ling-rag/blob/main/data/evaluation/webshop-new-156.jsonl)上的评测结果。Ling-3.0-tiny 基座与 `v1.0.0` LoRA 使用相同的生成设置。每道题另有一种配对改写，用来衡量问法变化对任务规划的影响。
+
+| 指标 | 基座 | LoRA |
+|---|---:|---:|
+| 合法计划率 | 71.15% | 94.23% |
+| 任务宏 Precision | 27.45% | 73.40% |
+| 任务宏 Recall | 27.19% | 71.31% |
+| 任务宏 F1 | 25.40% | 70.41% |
+| 任务微 F1 | 32.32% | 72.85% |
+| 关键约束全对率 | 57.69% | 84.62% |
+| 改写后任务宏 F1 | 30.86% | 68.81% |
+| 正文格式通过率 | 98.72% | 99.36% |
+| 参考规划 token 损失（越低越好） | 0.20694 | 0.10135 |
+
+**参考规划 token 损失**是 156 道原问法中 13,667 个参考计划 token 的平均负对数概率。数值越低，模型给标准计划分配的概率越高。自由生成的表现见表中的任务 F1 和关键约束全对率。
