@@ -48,7 +48,8 @@
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
-| 项目演示 | [Windows 问答台](WebShop.html) · [启动问答.cmd](启动问答.cmd) · [公开 Kaggle 推理](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) | Windows 问答台与 Kaggle 推理演示。 |
+| Windows 问答台 | [下载项目 ZIP](https://github.com/AaronYue77/webshop-ling-rag/archive/refs/heads/main.zip) · [启动与连接指南](README.md#快速开始) | 下载并解压 ZIP，再双击 `启动问答.cmd`。 |
+| Kaggle 模型连接 | [打开推理 Notebook](https://www.kaggle.com/code/aaronyue77/webshop-ling-inference) | 启动推理后，将 Kaggle 的连接 URL 粘贴到问答台。 |
 
 ## 官方 Cookbook 提交
 
