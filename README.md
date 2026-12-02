@@ -24,7 +24,12 @@ WebShop RAG 是一个基于 779 件 WebShop 商品的电商检索增强生成（
 
 运行“启动问答.cmd”过后，在页面右上角点击“kaggle连接”，可以查看详细的图文说明来连接推理模型。
 
-![问答台中「连接 Kaggle」按钮和「点击查看详细图文说明」入口](docs/webshop-kaggle-connection.png)
+<table>
+  <tr>
+    <td valign="top"><img src="docs/webshop-kaggle-connection.png" width="512" alt="问答台中「连接 Kaggle」按钮和「点击查看详细图文说明」入口"></td>
+    <td valign="top"><img src="docs/webshop-kaggle-connection-steps.png" width="286" alt="展开后的 Kaggle 图文说明，展示复制 Notebook、启用 GPU 和 Internet、点击 Run All"></td>
+  </tr>
+</table>
 
 ### 3. 复现训练与评测
 
