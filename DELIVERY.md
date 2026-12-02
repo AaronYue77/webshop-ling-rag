@@ -30,7 +30,7 @@
 
 ## 5. 权重与数据链接
 
-| 资产 | GitHub |
+| 名称 | GitHub链接 |
 |---|---|
 | LoRA 适配器 | [适配器下载](https://github.com/AaronYue77/webshop-ling-rag/releases/tag/v1.0.0) · [权重](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) · [适配器配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [运行配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
 | 训练集（1,246 题） | [训练数据](data/sft/train.jsonl) |
