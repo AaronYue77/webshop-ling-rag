@@ -1,6 +1,5 @@
 # WebShop RAG 交付清单
 
-本清单对应 [Ling Cookbook Issue #11](https://github.com/inclusionAI/ling-cookbook/issues/11)。交付使用 Ling-3.0-tiny 与 GitHub `v1.0.0` 发布的原版 LoRA 适配器。当前交付的评测口径是新版 156 道题及每题一个配对改写。
 
 ## 1. 说明文档
 
