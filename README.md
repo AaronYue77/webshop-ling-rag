@@ -89,8 +89,6 @@ flowchart TD
   style ONLINE fill:none,stroke:#8b949e,stroke-dasharray:4 3
 ```
 
-[查看启动连接、问答执行和训练评测架构](docs/ARCHITECTURE.md)。
-
 ## 问答流程
 
 ```mermaid
