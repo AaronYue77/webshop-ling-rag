@@ -15,7 +15,7 @@ node scripts/audit-questions.cjs
 node scripts/audit-questions.cjs --run runs/webshop-run --split test
 ```
 
-第一条写入 `runs/audit/local-questions.txt`。第二条读取 `runs/webshop-run` 下的规划评测产物，与[最新 156 题题集](data/evaluation/webshop-new-156.jsonl)核对哈希，并将每题的基座和 LoRA 记录写入 `runs/audit/kaggle-questions.txt`。回放无需重新运行 GPU。可用 `--output` 指定文件名。
+第一条写入 `runs/audit/local-questions.txt`。第二条读取 `runs/webshop-run` 下的规划评测产物，与[156 题测试集](data/evaluation/webshop-new-156.jsonl)核对哈希，并将每题的基座和 LoRA 记录写入 `runs/audit/kaggle-questions.txt`。回放无需重新运行 GPU。可用 `--output` 指定文件名。
 
 | 字段 | 记录口径 |
 |---|---|
