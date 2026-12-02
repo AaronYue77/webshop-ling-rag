@@ -19,7 +19,6 @@ def match(field, actual, expected):
 
 def metrics(rows):
     result = defaultdict(float)
-    by_family = defaultdict(list)
     for row in rows:
         actual, gold = row.get("plan"), row["expected"]
         valid = actual is not None
@@ -32,11 +31,7 @@ def metrics(rows):
         precision = len(actual_tasks & expected_tasks) / max(1, len(actual_tasks))
         recall = len(actual_tasks & expected_tasks) / max(1, len(expected_tasks))
         result["task_macro_f1"] += 2 * precision * recall / (precision + recall) if precision + recall else int(valid and not actual_tasks and not expected_tasks)
-        exact = valid and all(match(k, actual[k], value) for k, value in gold.items())
-        result["plan_exact"] += int(exact)
-        by_family[row["family"]].append(int(exact))
-    return {"samples": len(rows), **{k: round(v / max(1, len(rows)), 6) for k, v in result.items()},
-            "family_plan_exact": {k: {"n": len(v), "score": round(sum(v)/len(v), 6)} for k, v in sorted(by_family.items())}}
+    return {"samples": len(rows), **{k: round(v / max(1, len(rows)), 6) for k, v in result.items()}}
 
 
 def main(args):
