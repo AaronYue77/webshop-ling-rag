@@ -35,7 +35,9 @@
 |---|---|---|
 | 全参微调模型权重 | 本项目使用 QLoRA，未产出全参微调权重。底座来源见[官方 Ling-3.0-tiny](https://huggingface.co/inclusionAI/Ling-3.0-tiny)。 | 不适用 |
 | 原版 LoRA Adapter | [v1.0.0 Release](https://github.com/AaronYue77/webshop-ling-rag/releases/tag/v1.0.0) · [权重](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) · [适配器配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [运行配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) | 待发布 |
-| 训练、验证与评测数据 | [训练集](data/sft/train.jsonl) · [验证集](data/sft/validation.jsonl) · [测试集](data/evaluation/webshop-new-156.jsonl) · [公开评测结果](docs/results/test/) | 待发布 |
+| 训练集（1,246 题） | [训练数据](data/sft/train.jsonl) | 待发布 |
+| 测试集（156 题及配对改写） | [测试数据](data/evaluation/webshop-new-156.jsonl) · [公开评测结果](docs/results/test/) | 待发布 |
+| 验证集（156 题） | [验证数据](data/sft/validation.jsonl) | 待发布 |
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
