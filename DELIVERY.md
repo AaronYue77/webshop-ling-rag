@@ -30,12 +30,12 @@
 
 ## 5. 权重与数据链接
 
-| 资产 | GitHub | Hugging Face |
-|---|---|---|
-| LoRA 适配器 | [适配器下载](https://github.com/AaronYue77/webshop-ling-rag/releases/tag/v1.0.0) · [权重](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) · [适配器配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [运行配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) | 待发布 |
-| 训练集（1,246 题） | [训练数据](data/sft/train.jsonl) | 待发布 |
-| 验证集（156 题） | [验证数据](data/sft/validation.jsonl) | 待发布 |
-| 测试集（156 题及配对改写） | [测试数据](data/evaluation/webshop-new-156.jsonl) | 待发布 |
+| 资产 | GitHub |
+|---|---|
+| LoRA 适配器 | [适配器下载](https://github.com/AaronYue77/webshop-ling-rag/releases/tag/v1.0.0) · [权重](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_model.safetensors) · [适配器配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/adapter_config.json) · [运行配置](https://github.com/AaronYue77/webshop-ling-rag/releases/download/v1.0.0/webshop-config.json) |
+| 训练集（1,246 题） | [训练数据](data/sft/train.jsonl) |
+| 验证集（156 题） | [验证数据](data/sft/validation.jsonl) |
+| 测试集（156 题及配对改写） | [测试数据](data/evaluation/webshop-new-156.jsonl) |
 
 | 交付项 | 文件或入口 | 内容 |
 |---|---|---|
